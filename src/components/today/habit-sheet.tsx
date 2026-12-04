@@ -1,0 +1,170 @@
+"use client";
+
+import { useState } from "react";
+import type { Habit } from "@/lib/types";
+import { Sheet } from "@/components/ui/sheet";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { useActions } from "@/lib/actions";
+import { useToast } from "@/components/ui/toast";
+
+const ICONS: IconName[] = [
+  "check",
+  "run",
+  "book",
+  "bed",
+  "drop",
+  "heart",
+  "med",
+  "flame",
+  "pen",
+  "sparkles",
+  "strength",
+  "yoga",
+  "walk",
+  "sun",
+];
+
+const COLORS = [
+  "#0A84FF",
+  "#30D158",
+  "#FF9F0A",
+  "#FF375F",
+  "#5E5CE6",
+  "#BF5AF2",
+  "#40C8E0",
+  "#FF453A",
+];
+
+export function HabitSheet({
+  open,
+  onClose,
+  habit,
+}: {
+  open: boolean;
+  onClose: () => void;
+  habit: Habit | null;
+}) {
+  const actions = useActions();
+  const toast = useToast();
+  const [name, setName] = useState(habit?.name || "");
+  const [icon, setIcon] = useState<IconName>((habit?.icon as IconName) || "check");
+  const [color, setColor] = useState(habit?.color || COLORS[0]);
+  const [target, setTarget] = useState(habit?.target || "每天");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  async function submit() {
+    const n = name.trim();
+    if (!n) {
+      setErr("请填写打卡项名称");
+      return;
+    }
+    setBusy(true);
+    setErr("");
+    try {
+      if (habit) {
+        await actions.updateHabit(habit.id, { name: n, icon, color, target: target.trim() || "每天" });
+        toast("已保存");
+      } else {
+        await actions.addHabit({ name: n, icon, color, target: target.trim() || "每天" });
+        toast("已添加打卡项");
+      }
+      onClose();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={habit ? "编辑打卡项" : "新建打卡项"}
+      footer={
+        <div className="sheet-actions">
+          <button className="btn" onClick={onClose}>
+            取消
+          </button>
+          <button className="btn primary" disabled={busy} onClick={submit}>
+            {busy ? "保存中…" : "保存"}
+          </button>
+        </div>
+      }
+    >
+      <div className="card" style={{ margin: "0 14px 12px" }}>
+        <label className="field">
+          <span className="label">名称</span>
+          <input
+            autoFocus
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="比如：早起、跑步、读书"
+            maxLength={20}
+          />
+        </label>
+        <label className="field">
+          <span className="label">目标</span>
+          <input
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+            placeholder="每天"
+            maxLength={16}
+          />
+        </label>
+      </div>
+
+      <div className="gtitle" style={{ margin: "4px 20px 8px" }}>
+        图标
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "0 18px 14px" }}>
+        {ICONS.map((ic) => (
+          <button
+            key={ic}
+            type="button"
+            aria-label={ic}
+            onClick={() => setIcon(ic)}
+            style={{
+              width: 40,
+              height: 40,
+              borderRadius: 12,
+              display: "grid",
+              placeItems: "center",
+              background: icon === ic ? color : "var(--fill)",
+              color: icon === ic ? "#fff" : "var(--text-2)",
+            }}
+          >
+            <Icon name={ic} size={19} />
+          </button>
+        ))}
+      </div>
+
+      <div className="gtitle" style={{ margin: "4px 20px 8px" }}>
+        颜色
+      </div>
+      <div style={{ display: "flex", gap: 10, padding: "0 18px 16px" }}>
+        {COLORS.map((c) => (
+          <button
+            key={c}
+            type="button"
+            aria-label={c}
+            onClick={() => setColor(c)}
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 999,
+              background: c,
+              boxShadow: color === c ? "0 0 0 2px var(--card), 0 0 0 4px " + c : "none",
+            }}
+          />
+        ))}
+      </div>
+
+      {err && (
+        <div style={{ color: "var(--red)", fontSize: 13, padding: "0 18px 10px" }}>{err}</div>
+      )}
+      <div className="sheet-note">删除打卡项不会删掉历史打卡记录，完成率统计仍然准确。</div>
+    </Sheet>
+  );
+}

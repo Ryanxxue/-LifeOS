@@ -1,0 +1,19 @@
+{
+  "name": "LifeOS · 生活记录",
+  "short_name": "LifeOS",
+  "description": "打卡、阅读、学习、身体数据与趋势分析。",
+  "start_url": "/today",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

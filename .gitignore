@@ -1,6 +1,12 @@
-.DS_Store
-__pycache__/
-*.pyc
-tests/regression.html
-tests/.probe_state.json
 node_modules/
+.next/
+out/
+.env
+.env.local
+.env*.local
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+.vercel-token
+.DS_Store
+npm-debug.log*

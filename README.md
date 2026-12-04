@@ -1,140 +1,140 @@
-# 生活记录
+# LifeOS · 生活记录
 
 一个单用户的个人生活面板：每日打卡、阅读与划线、学习计划、COROS 身体数据，以及趋势与相关性分析。
-可以装到手机主屏（PWA）、断网也能打卡，数据存在自己的云端库里，按账号做行级隔离。
 
-线上地址：`https://life-board-97391.app.workbuddy.host`（访问必须带 `?sharecode=`）
+**当前线上：** <https://lifeos-sandy-eight.vercel.app> · Supabase 项目 `dppnrjalrccwjzzfjlcl`（ap-northeast-2）· 登录方式为邮箱魔法链接（免费项目默认模板）。
+
+这是原 `Ryanxxue/-LifeOS`（WorkBuddy 单文件版）的 **Next.js + Supabase + Vercel** 重构版：交互与数据模型保持一致，但去掉了「所有资源内联进一个 250KB HTML」的部署约束，并把第三方令牌移到服务端。
 
 ---
 
-## 为什么是"单文件"
+## 功能
 
-发布站点要求每个静态资源都带 sharecode，不带码的外链 `<script src>` 直接 403。所以所有 JS
-必须有构建期**内联进 `index.html`**，图标与 manifest 也在运行时按带码的 URL 生成。
-这不是偷懒，是这个部署环境的硬约束 —— 想改成多文件加载，先解决 sharecode 的传递问题。
+| 页面 | 能力 |
+|---|---|
+| 今日 | 今日身体状态（睡眠/深睡/HRV/静息心率/压力/训练负荷/步数）、打卡胶囊、编辑打卡项、本周回顾对比上周、在读横滑、最近运动 |
+| 日历 | 月历完成度热力（4 级）、有运动标记、点选某天查看打卡/身体数据/运动记录、回到今天 |
+| 阅读与学习 | 三列书架（在读/读完筛选）、封面渐变、书籍详情、进度滑杆、划线增删、粘贴划线导入、学习计划周目标与「记一次」 |
+| 趋势 | 30/60/90 天切换、完成率/睡眠/HRV 均值与上期对比、sparkline、折线图、HRV×静息心率双线、身体状态 × 次日完成率相关性（r 与 p 值） |
+| 我的 | 账号信息、数据健康、COROS 连接/同步/诊断、微信读书 Key、外观（深色/玻璃）、JSON 备份导出导入、最近删除恢复、打卡项管理、退出登录 |
 
-代价是每次导航都要传约 250 KB（服务端不压缩）。为此 service worker 采用**缓存优先 + 后台更新**：
-首屏用缓存秒开，新版本由 SW 在 activate 时通知一次，页面提示"下拉刷新即可应用"。
+其他：邮箱验证码登录、行级安全（RLS）、软删除、离线打卡队列（联网自动重放）、本机快照（后端不可达时只读展示）、PWA manifest。
 
-## 目录
+---
+
+## 技术栈
+
+- **Next.js 15**（App Router、Server Components、Route Handlers）+ TypeScript
+- **Supabase**：Postgres + Auth（邮箱 OTP）+ RLS
+- **TanStack Query**：缓存、乐观更新、失败回滚
+- **Tailwind CSS v4** + 一套自定义设计 token（暗色默认、iOS 风格）
+- **Vercel** 部署；COROS / 微信读书通过 Route Handler 在服务端代理
 
 ```
-index.src.html      源壳：内联 CSS + 5 个 <script src> 占位（改样式/结构从这里改）
-app.js              全部业务：状态机、数据层、五个视图、弹层、动作分发、启动鉴权
-coros.js            COROS 接入：OAuth2 + PKCE、MCP JSON-RPC 客户端、官方文本报告解析
-weread.js           微信读书：划线文本解析、书架 API 宽松解析
-config.js           公开配置（endpoint / publishableKey / COROS 应用信息）
-wbcloud.js          WorkBuddy Cloud SDK（第三方压缩产物，不参与二次压缩）
-build.py            构建 + 发布前检查
-db/schema.sql       建表与唯一约束
-db/policies.sql     RLS 策略（只授予 authenticated）
-tests/              四个校验/探测脚本 + 一键脚本 ci.sh
-archive/            早期 demo，不参与构建
-index.html          ← 构建产物，入库，由 build.py 生成
-sw.js               ← 构建产物（版本戳注入）
-manifest.webmanifest← 构建产物
+src/
+  app/
+    (app)/                 登录后的五个页面（共享 AppShell）
+    api/coros/*            COROS OAuth + MCP 同步（服务端）
+    api/weread/*           微信读书网关代理（绕开 CORS）
+    login/                 邮箱验证码登录
+    auth/callback/         魔法链接兜底
+  components/              页面组件、弹层、图表、Toast/Confirm
+  lib/
+    data.ts                一次性拉取 9 张表（失败时回落本机快照）
+    actions.ts             全部写操作（乐观更新 + 软删除）
+    metrics.ts             打卡完成率、周回顾、相关性、运动类型
+    coros/                 OAuth 存储、MCP 客户端、文本/JSON 解析
+    weread.ts              划线文本解析、书架响应解析
+    backup.ts              导出 / 合并导入（兼容旧版备份）
+supabase/migrations/0001_init.sql
 ```
 
-## 快速开始
+---
 
-依赖（只需构建期）：**Node 18+**（跑 terser）、**Python 3.10+**、**Chrome / Edge / Chromium**（跑回归）。
+## 一、建库（5 分钟）
 
-```bash
-npm install               # 装上锁定的 terser 5.51.2，之后可离线构建
-python3 build.py          # 生成 index.html / sw.js / manifest.webmanifest
-python3 build.py --check  # 只检查不写文件
-```
+1. 打开 [supabase.com](https://supabase.com) → New project，记下 **Project URL** 和 **anon key**。
+2. 进入 **SQL Editor**，把 `supabase/migrations/0001_init.sql` 整段粘贴执行。
+3. **Authentication → Providers → Email** 保持开启。Supabase 免费项目默认只发送**登录链接**（模板不可编辑），点邮件里的
+   **Sign in / 登录** 按钮即可，会回到 `/auth/callback` 自动完成登录。
 
-> Windows 上如果只有 `python` 没有 `python3`，把命令里的 `python3` 换成 `python` 即可；
-> `tests/ci.sh` 会自己按 `PYTHON` → `python3` → `python` 的顺序探测。
+   如果之后配置了**自定义 SMTP**，可以编辑 **Email Templates → Magic Link**，在正文里加上：
 
-`build.py` 会做这些事：把 5 个 JS 按 `wbcloud → config → coros → weread → app` 顺序内联、
-自有代码用 terser 压缩（第三方 SDK 保持原样）、把 192/512 图标改成运行时带码 URL、
-算出内容 SHA256 前 10 位作为版本戳（同时写进 `sw.js` 的缓存名）。
-
-**压缩失败会直接让构建失败**，不会静默回退未压缩产物 —— 否则体积和缓存版本号都会漂移。
-
-### 多台机器协作（务必先 pull）
-
-这个仓库的**构建产物是入库的**（`index.html` / `sw.js` / `manifest.webmanifest`），
-而版本戳是产物内容的 SHA256。两台机器各改各的再合并，产物一定冲突，而且手工合出来的
-`index.html` 跟源码对不上。
-
-所以在另一台机器上动手之前：
-
-```bash
-git pull
-python3 build.py          # 让产物与本地源码对齐，再开始改
-```
-
-改完、提交前的顺序固定为 **build → ci.sh → commit → push**；如果 `push` 被拒，说明
-远端又前进过，回到 `git pull` 重新走一遍，**不要强推**。
-
-几条具体约定：
-
-- **产物冲突不要手工解**。`git checkout --ours index.html sw.js`（或 `--theirs`，谁新留谁）
-  之后重新 `python3 build.py`，再 `python3 build.py --check` 确认版本戳与源码一致。
-- 真正容易冲突的是 `app.js` 与 `index.src.html`。两边都动到同一段时，**按行为取舍，
-  不要按「哪边新」取舍**——曾经两台机器各自修了同一个"写完刷新又回原样"的问题，
-  合并时留了实现更完整的那套，另一套的函数（`updateRows` / `scheduleSnapshot`）要一起删掉，
-  否则会留下两套并行逻辑。
-- **发布认机器**：发布目标绑定在首次发布那台机器的本地记录里，换台机器发布会新建一个 app，
-  旧的 Origin 会 403。所以别在另一台机器上执行发布，只在那边改代码、推仓库。
-- 推之前 `git fetch && git log --oneline HEAD..origin/main` 应该是空的。
-
-### 本地预览
-
-```bash
-python3 -m http.server 8000
-```
-
-- 调试请打开 `http://localhost:8000/index.src.html`：源壳不压缩、不断行，断点友好。
-- 想看发布形态再开 `http://localhost:8000/index.html`。
-- SW 只在 https 下注册，本地 http 打开时没有 PWA 缓存，属预期行为。
-
-### 换环境时要改的三处
-
-1. `config.js` → `cloud.endpoint` / `cloud.publishableKey`
-2. `config.js` → `coros.redirectUri`（必须是发布后的真实地址，OAuth 回调要回到它）
-3. 数据库：按顺序执行 `db/schema.sql`、`db/policies.sql`
-
-### 发布
-
-产物已经在仓库里，所以发布不需要构建步骤，但**发布前要先确认产物与源码一致**：
-
-```bash
-python3 build.py --check     # 报"与源码不一致"就先 python3 build.py，再连同产物一起提交
-```
-
-把仓库根目录作为静态站点发布即可（WorkBuddy 的「发布为应用」）。发布后地址形如
-`https://<app-id>.app.workbuddy.host`，首次打开必须带分享码，页面会把它存进本机并在后续导航里一直带上。
-
-三条硬约束，都是踩过的：
-
-1. **只能在首次发布的那台机器 / 那个会话里发布。** 发布目标由"本地目录 → app"的绑定记录决定，
-   这份记录跟着机器走（`.<appId>.genie`、`.workbuddy/applications.yaml`）。换一台机器发布会
-   **新建一个 app**，域名从 `life-board-97391` 变成别的，而云端按 Origin 精确校验：
-
-   ```
-   Origin: <新域名> → 403 access_denied / the request origin is not allowed for this client
-   Origin: <旧域名> → 200
+   ```html
+   <p>你的验证码是：{{ .Token }}</p>
    ```
 
-   新域名既读不到旧库、也登录不了（`redirectUri` 还写死指向旧域名），COROS 授权同样会断。
-   换句话说，**换机器发布 = 换一套空数据和一套新链接**，不是"更新线上"。
-2. **发布前把 `tests/.probe_state.json` 移出目录。** 发布是把整个目录上传，这个文件里是
-   access/refresh token，会随静态站点变成公网可读。
-3. **发布后自检**：拉一次首页确认构建号是本次的，再用旧 Origin 探一次数据接口确认返回 200。
+   这样登录页也可以直接输 6 位验证码。
 
-## 数据库
+4. **Authentication → URL Configuration**：
+   - Site URL：`http://localhost:3000`（线上改成 Vercel 域名）
+   - Redirect URLs：`http://localhost:3000/**`、`https://<你的域名>/**`
 
-9 张表，每张都有 `owner_id text not null default auth.uid()`，RLS 一律
-`for all to authenticated using (owner_id = auth.uid())`。**未登录请求必须被拒绝** —— 这条
-断言由 `tests/anon_probe.py` 对线上逐表发一次注定失败的 INSERT 来固化。
+5. 到 **Project Settings → API** 复制 **service_role** key（或旧版 API Keys 页的 `service_role`）。它只给服务端用，**不要**加 `NEXT_PUBLIC_` 前缀。
+
+> `0001_init.sql` 末尾包含 `authenticated` / `service_role` 的表与序列授权。Supabase 新项目不一定自动给 public 表授权；
+> 漏掉这一步时前端每条查询都会 **403 `permission denied for table habits`**，和 RLS 无关。
+
+---
+
+## 二、本地启动
+
+```bash
+cp .env.example .env.local     # Windows: copy .env.example .env.local
+# 填入 NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY / SUPABASE_SERVICE_ROLE_KEY
+npm install
+npm run dev
+```
+
+打开 <http://localhost:3000> → 输邮箱 → 收 6 位验证码 → 登录。
+
+> 没有配置 Supabase 时，页面会显示三步配置引导，不会白屏。
+
+### 没有 Supabase 也能先看界面
+
+```bash
+npm run preview:mock
+```
+
+它会用内存假数据启动一个本地「Supabase」（54321）并拉起 `next dev`。打开 <http://localhost:3000>，邮箱随便填、验证码随便 6 位数字即可进入。数据只存在内存里，重启即清空，不会连接任何真实服务。
+
+常用命令：
+
+```bash
+npm run dev        # 开发
+npm run build      # 生产构建（Vercel 同款）
+npm run typecheck  # tsc --noEmit
+npm test           # vitest：日期/统计/微信读书/COROS 解析
+```
+
+---
+
+## 三、部署到 Vercel
+
+1. 把仓库推到 GitHub / GitLab，Vercel → **Add New Project** → Import。
+2. **Environment Variables** 填四项：
+
+   | 变量 | 说明 |
+   |---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project URL |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key（公开，靠 RLS 保护） |
+   | `SUPABASE_SERVICE_ROLE_KEY` | 仅服务端，用于 COROS / 微信读书代理 |
+   | `NEXT_PUBLIC_APP_URL` | 最终域名，如 `https://lifeos-xxx.vercel.app` |
+
+3. Deploy。首次部署后，把 Supabase 的 Site URL / Redirect URLs 换成 Vercel 域名。
+4. 重新部署一次（`NEXT_PUBLIC_*` 是构建期内联的）。
+
+> `NEXT_PUBLIC_APP_URL` 必须和实际域名一致：COROS 的 OAuth 回调地址是 `${APP_URL}/api/coros/callback`，微信读书虽然不走回调，但复制链接等地方也会用到。
+
+---
+
+## 四、数据模型
+
+9 张业务表，每张都有 `owner_id uuid not null default auth.uid()`，RLS 策略只授予 `authenticated`：
 
 | 表 | 用途 | 关键约束 |
 |---|---|---|
-| `habits` | 打卡项（软归档 `archived` + `archived_at`） | — |
+| `habits` | 打卡项（软归档 `archived`） | — |
 | `checkins` | 每日打卡 | unique(owner, habit, day) |
 | `health_daily` | 睡眠总量/深睡/REM/浅睡、HRV、静息心率、压力、训练负荷、步数 | unique(owner, day) |
 | `activities` | 运动记录 | unique(owner, external_id) |
@@ -142,112 +142,106 @@ python3 build.py --check     # 报"与源码不一致"就先 python3 build.py，
 | `notes` | 书籍划线 | unique(owner, book, md5(content)) |
 | `study_plans` | 学习计划 | — |
 | `study_logs` | 学习打卡 | unique(owner, plan, day) |
-| `app_kv` | 令牌与配置（COROS 令牌、微信读书 Key、同步诊断） | unique(owner, k) |
+| `app_kv` | 同步诊断等非敏感 KV | unique(owner, k) |
 
-约定：`id` 是 `generated always as identity`，导入备份时不要带 id；删除一律软删
-（`deleted_at` / `archived`），历史完成率才不会被删项改写。
+另有 `integration_secrets`：**开启 RLS 但不建任何策略**，只有 service_role 能访问，用来存 COROS token 与微信读书 Key。浏览器拿不到，导出备份也不包含。
 
-改完 DDL 跑一次 `python3 tests/schema_check.py`：它会校验 schema 是否覆盖 `app.js` 实际访问的
-每张表、每张表是否只有 authenticated 策略、关键唯一索引是否齐全。
+几条实现约定：
 
-## 测试
+- 所有删除都是软删除；「最近删除」可恢复，历史完成率不会被改写。
+- 每条写入都显式带 `owner_id`，并在返回后校验；未登录请求由 RLS 直接拒绝。
+- `checkins` 用 `upsert(..., ignoreDuplicates)` 保证幂等；离线队列以「目标状态」重放，不会重复插入。
+- 打卡完成率 = 当天有效打卡项（考虑 `created_at` / `archived_at`）中已完成的比例；当天没有有效打卡项返回 `null`，不是 0%。
 
-```bash
-sh tests/ci.sh          # 五步串行，任一步跳过都算失败
+---
+
+## 五、COROS 接入（可选）
+
+原版在浏览器里做 OAuth + PKCE + MCP，令牌存在 `app_kv`（用户可读）。新版改成服务端流程：
+
+1. 点「我的 → COROS」→ `/api/coros/connect`
+2. 服务端用动态客户端注册拿到 `client_id`，生成 PKCE verifier/challenge，写进 10 分钟有效的 httpOnly cookie，302 到 COROS 授权页
+3. 回调 `/api/coros/callback` 校验 state → 换取 token → 写 `integration_secrets`（service_role）
+4. 「同步身体数据」调用 `/api/coros/sync`：服务端续期 token → 初始化 MCP → 只调用 `query*` 只读工具 → 解析文本/JSON → upsert 到 `health_daily` / `activities`
+
+同步只调用白名单里的 7 个只读接口：
+
+```
+queryDailyHealthData / querySleepOverview / querySleepHrv / queryRestingHeartRate
+/ queryStressLevel / queryTrainingLoadAssessment / querySportRecords
 ```
 
-1. `build.py` — 构建
-2. `build.py --check` — 产物是否最新、有无外链、JS 语法、340 KB 体积预算、SW 是否注册
-3. `tests/schema_check.py` — schema 与代码一致性、RLS 策略、唯一索引
-4. `tests/regression.py` — 169 条断言，走真实 DOM 点击
-5. `tests/anon_probe.py` — 线上匿名写入探测（退出码 2 = 网络不可达 = 本次没校验，按失败处理）
+`create / update / upload / schedule` 之类会改 COROS 数据的工具**不会被调用**。解析失败的字段不会硬写，而是记进 `app_kv.coros_last_run`，在「同步诊断」里能看到原始返回样本与原因。
 
-回归测试的原理：把 `index.html` 复制一份，在 `app.js` 之前注入一个内存版云 SDK mock，
-用 headless Chrome 打开，跑完把结果写进 `<pre id="test-out">`，再从 `--dump-dom` 里读回来。
-覆盖打卡/删除/撤销、软删除恢复、离线只读拦截、账号隔离、备份导入导出、图表与 CSS 变量、
-无障碍（焦点管理、aria、`prefers-reduced-motion`）、COROS 文本解析与自动同步节流等。
+需要额外配置（一般不用改）：
 
-**跨平台**：浏览器自动探测（`LB_BROWSER` / `CHROME_PATH` → 平台常见路径 → PATH 里的
-`google-chrome` / `chromium` / `microsoft-edge`），Chrome、Chromium、Edge 都能跑。
-
-```bash
-LB_BROWSER="/path/to/chrome" python3 tests/regression.py
+```env
+NEXT_PUBLIC_COROS_BASE=https://mcpcn.coros.com
+NEXT_PUBLIC_COROS_CLIENT_NAME=生活记录面板
 ```
 
-### 写入探测（需要登录，不在 ci.sh 里）
+> COROS 官方接口与返回格式可能变化。解析器对「纯文本报告」和「结构化 JSON」都做了兼容，并在越界/单位不明时跳过该字段。
 
-`tests/anon_probe.py` 证明"未登录写不进去"，`tests/write_probe.py` 证明"登录后写得进去"。
-后者需要真会话，所以不串进 CI，改完数据层或 RLS 后手动跑一次：
+---
 
-```bash
-python3 tests/write_probe.py --email you@example.com   # 发验证码到邮箱
-python3 tests/write_probe.py --code 123456             # 换会话，然后跑 9 张表
-python3 tests/write_probe.py                           # 复用会话（约 2 小时有效）
-python3 tests/write_probe.py --keep                    # 保留探针数据，到界面上肉眼确认
-```
+## 六、微信读书（可选）
 
-每张表走一遍 INSERT → SELECT 回读 → PATCH → DELETE，共 37 项检查，并校验 `owner_id`
-不是 `anon`、9 张表是同一个 owner、且等于 JWT 的 `sub`。数据用 `__WRITE_PROBE__` 前缀和
-`2001-01-01` 这种不可能撞车的值，跑完自动清理。会话只落在 `tests/.probe_state.json`（已 gitignore）。
+原版因浏览器 CORS 只能粘贴划线。新版有两种方式：
 
-两个会让脚本"看起来在跑、其实没验证"的网关行为，改脚本时别踩：
+1. **粘贴导入**：复制微信读书里的划线文本 →「我的 / 书架 → 粘贴划线导入」，自动识别书名、作者、章节，同一本书去重。
+2. **一键同步书架**：在「我的 → 微信读书」填入 Agent Gateway 的 API Key（`wrk-...`）。保存前会真实拉一次书架；Key 存在服务端 `integration_secrets`，之后由 `/api/weread/shelf` 代拉并按 `external_id` / 书名合并进度。
 
-1. **必须带 `Origin` 头。** 同一个 Bearer 令牌，不带 `Origin` 是 401
-   `the session is invalid, expired or issued for another client`，带上就是 200。
-   浏览器里天然有这一头，脚本里要自己补，否则会把"令牌有效"误判成"登录失效"。
-2. **过滤条件要用 `column=op.value`，不能用 PostgREST 标准的 `column.op.value`。**
-   写成 `name.eq.__WRITE_PROBE__` 会被**静默忽略并返回全表**——不报错，只是过滤没生效，
-   于是"残留为 0"之类的结论会全部失真。
+---
 
-## 设计约定（都是踩过坑之后的结论）
+## 七、备份与迁移
 
-1. **每次写入都要能验证。** 请求没带用户 JWT 时，云端会以 `owner_id='anon'` 把 INSERT
-   "成功"写进去，前端拿到 data 就以为保存成功，随后 SELECT 却被 RLS 过滤 —— 用户看到的就是
-   "已添加，刷新就没了"。现在每条 insert 都校验返回行的 owner，新建打卡项还会写后回读一次。
-2. **会话要能挺过 iOS 的存储回收。** SDK 会话在 localStorage，长期不用会被清掉，代价是重收
-   验证码。所以镜像一份到 400 天第一方 cookie，本地被清时用它复原再交给 SDK 续期；凭证被
-   服务端明确拒绝（`invalid_grant`）时主动清 cookie，避免每次启动都白试一次。
-3. **离线只放行打卡。** 打卡是户外/地铁里最常做的动作，用「目标状态」入队（true/false 幂等），
-   联网后按序回放，失败即停。其余写操作一律明确提示只读，不静默拦掉。
-4. **重复同步不能炸。** `day` 是 date 列，经 SDK 返回 ISO 串（`2026-11-08T00:00:00Z`），
-   `.eq('day','2026-11-08')` 查不到已有行，重复同步就会撞唯一键。改为先查内存 id、再按范围查、
-   撞 23505 再转 UPDATE，单日失败也不阻断整轮。
-5. **历史不能被改写的动作污染。** 习惯删除是归档，用 `created_at` / `archived_at` 还原"当天
-   实际存在的习惯"，所以删打卡项不会改写历史完成率、热力图和相关性的分母。
-6. **版本戳覆盖构建逻辑本身。** 缓存名取自源码 + SW 模板 + `build.py` 的哈希，改了构建脚本
-   也必然换缓存；否则线上会继续用旧壳。
-7. **材质分三层，只有两层上模糊。** 导航栏 / 标签栏 / 弹层＝Liquid Glass（`backdrop-filter`
-   模糊 + 边缘高光）；内容卡（状态条、图表卡、日历、回顾）＝更透的半透明材料 + 三层光：
-   顶边 1px 镜面线、向下 14px 的柔光扩散、底部一道内反光，且柔光中心跟着 `--gx/--gy` 走
-   （桌面跟随指针、触屏缓慢漂移）。**只有面积大的卡上 `blur(16px)`**，列表行与分组标题保持
-   透明——一屏十几层 `backdrop-filter` 在 iOS 上会掉帧。
-   今日状态拆成**三块独立玻璃**而不是一条大卡加分隔线：玻璃的厚度是靠边缘的光读出来的，
-   块数越多边界越清楚。圆角仍是 18（玻璃）/ 14（非玻璃）/ 10（控件），可整体关掉
-   （`data-glass="off"`，或系统「减弱透明度」时自动回退实色）。
-   顶栏高 **44px**（34px 按钮 + 上下各 5），底色用 `--nav-bar`（就是页面底色降透明度），
-   静止态不挂任何材质——背景是 `fixed` 的，模糊不到东西，只会把顶栏染出一条色带；
-   滚动后才上 `--glass-nav` + `blur(24px)`。吸顶工具条的 `top` 必须跟着顶栏高度走（44）。
+- 「我的 → 导出备份」生成 `lifeos-backup-YYYY-MM-DD.json`，包含 8 张业务表，不含 `owner_id`、令牌和 API Key。
+- 「导入恢复」是**合并式**：按名称/书名/日期/external_id 补缺失项，恢复软删除，不覆盖现有内容。
+- 兼容旧版备份：旧 `life-dashboard` 格式的 `tables` 会自动映射成新版 `data`；旧备份里的 `app_kv`（可能含 COROS token）会被忽略。
 
-## 数据接入
+---
 
-**COROS**（身体数据）：OAuth2 + PKCE 直连官方 MCP（`/connect/register` → `/oauth2/authorize` →
-`/mcp` JSON-RPC）。只读工具白名单在 `coros.js` 的 `READ_TOOLS`；官方目前返回的是**可读文本
-报告**而不是 JSON，所以每种指标都有对应的宽松解析器，字段与单位错配会被区间校验拦下并记进
-同步诊断（`app_kv.coros_last_run`），不会把 `45 分钟` 塞进睡眠时长。
+## 八、与原版的差异
 
-**微信读书**：网关对浏览器有 CORS 限制（只放行 `weread.qq.com`），所以前端直连那条路实际用
-不了，主力是**粘贴划线文本**解析成 书名/作者/章节/划线。`fetchShelf` 保留给将来放开直连时用。
+| 项 | 原版 | 新版 |
+|---|---|---|
+| 前端 | 原生 JS，18 万字符 `app.js` | Next.js + TS + 组件化 |
+| 构建 | `build.py` 把 5 个 JS 内联成单文件 | 标准 Next 构建，静态资源正常加载 |
+| 数据库 | `owner_id text default auth.uid()` | `uuid` 外键到 `auth.users` |
+| 令牌 | COROS token 存 `app_kv`（前端可读） | `integration_secrets` + service_role，浏览器不可读 |
+| 微信读书 | 受 CORS 限制，只能粘贴 | Vercel Route Handler 代理，可一键同步书架 |
+| 离线 | SW 缓存 + 离线打卡 | 离线打卡队列 + 本机快照；**暂未加 Service Worker** |
+| 会话 | 额外镜像到 400 天 cookie 抗 iOS 回收 | 使用 Supabase 官方 cookie 会话（`@supabase/ssr`） |
 
-## 已知边界
+**暂未实现**：Service Worker（因此断网后重新打开页面不能保证有壳）、原生 App 外壳、COROS 自动定时同步（Vercel Cron 可以后加，目前手动同步）。
 
-- **单用户**：没有共享、协作、多角色概念，所有表都按 `owner_id` 隔离。
-- **加载上限**：`books` 1000、`notes` 3000、`activities` 200（近 400 天）、`checkins` 6000
-  （分页取全）。触顶会在界面上明确提示，不做静默截断；完整数据仍可全量导出 JSON。
-- **`index.html` 是产物**：改完源码必须重跑 `python3 build.py`，否则 `--check` 会报"与源码不一致"。
-- **构建依赖 pin 死**：terser 版本锁定在 `package.json`，升级需同步复查产物体积（340 KB 预算）。
+---
 
-## 提交约定
+## 九、安全边界
 
-中文单行标题，说清"改了什么 + 为什么"，例如：
-`修复每日 COROS 同步静默跳过：等令牌加载完再判连接、0 天不锁当天、加看门狗`。
-一次提交只做一件事，构建产物与源码同批提交，保证 `--check` 永远是绿的。
+- 前端所有校验都不是安全边界；真正的隔离是 RLS `owner_id = auth.uid()`。
+- anon key 可以公开，前提是 RLS 正确；不要关闭 RLS。
+- service_role key 只放 Vercel 环境变量，绝不进 `NEXT_PUBLIC_*`、不进仓库。
+- `/api/coros/*`、`/api/weread/*` 都会先校验登录 session；写入时 `owner_id` 只取自 session，不信任请求体。
+- 建议在 Supabase 里开启邮箱确认，并在 Auth → Rate Limits 里收紧 OTP 频率。
+
+---
+
+## 十、故障排查
+
+| 现象 | 原因 |
+|---|---|
+| 页面显示「还差一步」 | `.env.local` 没填 / 服务没重启 |
+| 邮件只有链接没有 6 位数字 | 免费项目默认如此，直接点链接即可；要验证码需自定义 SMTP 并加 `{{ .Token }}` |
+| 所有查询 403 `permission denied for table ...` | 迁移末尾的 `grant ... to authenticated / service_role` 没执行 |
+| 登录后一直跳回 `/login` | Supabase Site URL / Redirect URL 与访问域名不一致；或 cookie 被浏览器拦截 |
+| 「数据没有加载出来」 | RLS 未执行、anon key 错、网络不可达 |
+| COROS 连接 403 / access_denied | `NEXT_PUBLIC_APP_URL` 与授权回调域名不一致，或 COROS 应用注册的 redirect_uri 对不上 |
+| 同步提示缺少 `SUPABASE_SERVICE_ROLE_KEY` | Vercel 环境变量没配（本地是 `.env.local`） |
+| 微信读书 Key 保存失败 | Key 无效 / 网关限流；错误信息会原样显示 |
+
+---
+
+## License
+
+个人项目，未附 License。原版交互与数据模型来自 `Ryanxxue/-LifeOS`。
