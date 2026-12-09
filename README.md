@@ -126,6 +126,26 @@ npm test           # vitest：日期/统计/微信读书/COROS 解析
 
 > `NEXT_PUBLIC_APP_URL` 必须和实际域名一致：COROS 的 OAuth 回调地址是 `${APP_URL}/api/coros/callback`，微信读书虽然不走回调，但复制链接等地方也会用到。
 
+### 安装到手机（PWA）
+
+部署后可以直接当 App 用，不需要上架：
+
+- **iPhone / iPad**：用 Safari 打开线上地址 → 底部「分享」 → 「添加到主屏幕」。
+- **Android**：用 Chrome 打开 → 菜单「安装应用 / 添加到主屏幕」，或直接点「我的 → 添加到主屏幕」。
+- **桌面 Chrome / Edge**：地址栏右侧的安装图标，或「我的 → 添加到主屏幕」。
+
+实现细节：
+
+| 文件 | 作用 |
+|---|---|
+| `public/manifest.webmanifest` | 名称、图标、`/today` 启动页、快捷方式、独立窗口（standalone） |
+| `public/icons/*.png` | 192/512/maskable/apple-touch 四种尺寸，由 `public/icon.svg` 生成 |
+| `public/sw.js` | Service Worker：页面网络优先、静态资源缓存优先、断网回退 `offline.html` |
+| `public/offline.html` | 离线时的提示页，说明打卡会进本机队列 |
+| `src/components/pwa.tsx` | 注册 SW、捕获 `beforeinstallprompt`、`usePwa()` |
+
+`/sw.js`、`/offline.html`、`/icons/*` 已在 middleware 里排除，未登录也能取到；退出登录会清掉运行时缓存。改了 `sw.js` 的缓存策略后，记得把文件顶部的 `VERSION` 加一。
+
 ---
 
 ## 四、数据模型
