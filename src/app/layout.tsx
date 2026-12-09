@@ -7,12 +7,26 @@ export const metadata: Metadata = {
   description: "打卡、阅读、学习、身体数据与趋势分析。",
   applicationName: "LifeOS",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.svg" },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      {
+        url: "/icons/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
     title: "LifeOS",
   },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {

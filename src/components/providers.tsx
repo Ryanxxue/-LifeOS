@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "./ui/theme";
 import { ToastProvider } from "./ui/toast";
 import { ConfirmProvider } from "./ui/confirm";
+import { PwaProvider } from "./pwa";
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(
@@ -22,11 +23,13 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={client}>
-      <ThemeProvider>
-        <ToastProvider>
-          <ConfirmProvider>{children}</ConfirmProvider>
-        </ToastProvider>
-      </ThemeProvider>
+      <PwaProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <ConfirmProvider>{children}</ConfirmProvider>
+          </ToastProvider>
+        </ThemeProvider>
+      </PwaProvider>
     </QueryClientProvider>
   );
 }

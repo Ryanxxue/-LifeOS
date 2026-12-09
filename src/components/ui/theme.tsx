@@ -39,6 +39,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [theme]);
 
   useEffect(() => {
+    const color = theme === "dark" ? "#000000" : "#f5f5f7";
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.setAttribute("name", "theme-color");
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute("content", color);
+    document.documentElement.style.colorScheme = theme;
+  }, [theme]);
+
+  useEffect(() => {
     document.documentElement.setAttribute("data-glass", glass ? "on" : "off");
     try {
       localStorage.setItem("lifeos.glass", glass ? "on" : "off");

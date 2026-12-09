@@ -8,6 +8,7 @@ import { useUser } from "@/components/user-context";
 import { useTheme } from "@/components/ui/theme";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
+import { usePwa } from "@/components/pwa";
 import { createClient } from "@/lib/supabase/client";
 import { activitiesForDay } from "@/lib/metrics";
 import { lastDays, fmtClock } from "@/lib/date";
@@ -34,6 +35,7 @@ export function MeView() {
   const { theme, glass, toggleTheme, toggleGlass } = useTheme();
   const confirm = useConfirm();
   const toast = useToast();
+  const pwa = usePwa();
 
   const [coros, setCoros] = useState<CorosStatus | null>(null);
   const [weread, setWeread] = useState<WereadStatus | null>(null);
@@ -45,6 +47,7 @@ export function MeView() {
   const [wereadOpen, setWereadOpen] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
   const [diagOpen, setDiagOpen] = useState(false);
+  const [iosHint, setIosHint] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function loadCoros() {
@@ -128,6 +131,13 @@ export function MeView() {
     data.plans.filter((p) => p.deleted_at).length;
   const pendingN = Object.keys(pending).length;
   const syncNote = data.health[last7[last7.length - 1]] ? "今天已有数据" : "今天还没有数据";
+  const installHint = pwa.canInstall
+    ? "点一下即可全屏使用，和 App 一样"
+    : pwa.platform === "ios"
+      ? "Safari：分享 → 添加到主屏幕"
+      : pwa.platform === "android"
+        ? "浏览器菜单 → 添加到主屏幕"
+        : "浏览器菜单 → 安装应用";
 
   async function syncCoros() {
     setSyncing(true);
@@ -170,6 +180,21 @@ export function MeView() {
     } catch (e) {
       toast("断开失败：" + (e instanceof Error ? e.message : String(e)));
     }
+  }
+
+  async function addToHome() {
+    if (pwa.canInstall) {
+      const result = await pwa.install();
+      if (result === "accepted") toast("已添加到主屏幕");
+      else if (result === "dismissed") toast("已取消添加");
+      else setIosHint(true);
+      return;
+    }
+    if (pwa.platform === "ios") {
+      setIosHint((v) => !v);
+      return;
+    }
+    toast("请在浏览器菜单里选择「添加到主屏幕」", { ms: 6000 });
   }
 
   async function doExport() {
@@ -442,6 +467,33 @@ export function MeView() {
           />
         </div>
       </div>
+
+      {!pwa.installed && (
+        <>
+          <div className="gtitle">安装</div>
+          <div className="card">
+            <button className="rowbtn" onClick={addToHome}>
+              <div className="icbox" style={{ background: "var(--blue)" }}>
+                <Icon name="down" size={16} />
+              </div>
+              <div style={{ flex: 1 }}>
+                <div className="rb-t">添加到主屏幕</div>
+                <div className="rb-s">{installHint}</div>
+              </div>
+              <Icon name="chev" size={15} className="chev" />
+            </button>
+            {iosHint && (
+              <div className="gfoot" style={{ lineHeight: 1.75, paddingTop: 4 }}>
+                1. 用 Safari 打开 LifeOS
+                <br />
+                2. 点底部「分享」按钮
+                <br />
+                3. 选择「添加到主屏幕」，再点右上角「添加」
+              </div>
+            )}
+          </div>
+        </>
+      )}
 
       <div className="gtitle">数据与备份</div>
       <div className="card">
