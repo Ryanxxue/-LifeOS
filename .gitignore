@@ -10,3 +10,5 @@ next-env.d.ts
 .vercel-token
 .DS_Store
 npm-debug.log*
+
+.vercel

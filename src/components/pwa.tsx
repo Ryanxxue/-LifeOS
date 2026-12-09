@@ -37,8 +37,11 @@ function detectPlatform(): Platform {
 function isStandalone() {
   if (typeof window === "undefined") return false;
   if (window.matchMedia("(display-mode: standalone)").matches) return true;
-  if (window.matchMedia("(display-mode: fullscreen)").matches) return true;
-  return Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+  if ((navigator as Navigator & { standalone?: boolean }).standalone) return true;
+  // Desktop browsers report `fullscreen` for maximized/embedded windows, so only
+  // trust it on mobile, where it really means "launched from the home screen".
+  const mobile = /Android|iPhone|iPad|iPod/.test(navigator.userAgent);
+  return mobile && window.matchMedia("(display-mode: fullscreen)").matches;
 }
 
 export function PwaProvider({ children }: { children: ReactNode }) {
