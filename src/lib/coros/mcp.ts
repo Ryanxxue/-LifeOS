@@ -1,5 +1,16 @@
 /** COROS 官方 MCP 客户端（服务端专用）。 */
 
+export class McpError extends Error {
+  constructor(
+    message: string,
+    readonly status?: number,
+    readonly body?: string,
+  ) {
+    super(message);
+    this.name = "McpError";
+  }
+}
+
 export interface McpTool {
   name: string;
   description?: string;
@@ -40,7 +51,7 @@ async function post(
   const raw = await res.text();
 
   if (!res.ok && !ct.includes("event-stream")) {
-    throw new Error(`MCP 请求失败 ${res.status}：${raw.slice(0, 160)}`);
+    throw new McpError(`MCP 请求失败 ${res.status}：${raw.slice(0, 160)}`, res.status, raw);
   }
   if (ct.includes("event-stream")) {
     for (const line of raw.split(/\r?\n/)) {

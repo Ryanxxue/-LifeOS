@@ -54,6 +54,8 @@ export async function GET(req: NextRequest) {
       access_token: tok.access_token,
       refresh_token: tok.refresh_token || null,
       expires_at: Date.now() + Number(tok.expires_in || 3600) * 1000,
+      refreshed_at: Date.now(),
+      needs_reconnect: false,
       client_id: saved.client_id,
       redirect_uri: saved.redirect_uri,
       last_sync: null,

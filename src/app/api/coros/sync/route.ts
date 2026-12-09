@@ -2,8 +2,11 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jsonError, requireUser } from "@/lib/api";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
+  CorosAuthError,
   corosBase,
   getFreshCorosToken,
+  isCorosAuthError,
+  readCorosSecret,
   writeCorosSecret,
 } from "@/lib/coros/auth";
 import { syncCoros } from "@/lib/coros/sync";
@@ -28,8 +31,30 @@ export async function POST(req: NextRequest) {
   const base = corosBase();
 
   try {
-    const { token, secret } = await getFreshCorosToken(admin, user.id);
-    const result = await syncCoros(base, token, days);
+    let { token, secret } = await getFreshCorosToken(admin, user.id, {
+      // COROS 的 access token 名义上 30 天，但实际经常在第二天就被服务端判失效。
+      // 每天第一次同步主动换一次 token，避免一直拿旧 token 重试到失败。
+      refreshAgeMs: 12 * 60 * 60 * 1000,
+    });
+
+    let result: Awaited<ReturnType<typeof syncCoros>>;
+    try {
+      result = await syncCoros(base, token, days);
+    } catch (e) {
+      if (!isCorosAuthError(e)) throw e;
+
+      // 如果是并发同步，另一个请求可能已经刷新过 token，先用最新的。
+      const latest = await readCorosSecret(admin, user.id);
+      if (latest && latest.access_token && latest.access_token !== token) {
+        token = latest.access_token;
+        secret = latest;
+      } else {
+        const refreshed = await getFreshCorosToken(admin, user.id, { force: true });
+        token = refreshed.token;
+        secret = refreshed.secret;
+      }
+      result = await syncCoros(base, token, days);
+    }
 
     let writtenDays = 0;
     const writeErrors: string[] = [];
@@ -84,6 +109,7 @@ export async function POST(req: NextRequest) {
       last_error: writeErrors[0] || null,
       last_warnings: result.issues,
       last_run: diagnostics,
+      needs_reconnect: false,
     });
 
     return NextResponse.json({
@@ -96,14 +122,17 @@ export async function POST(req: NextRequest) {
     });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
+    const auth = e instanceof CorosAuthError || isCorosAuthError(e);
     try {
-      const secret = await (
-        await import("@/lib/coros/auth")
-      ).readCorosSecret(admin, user.id);
+      const secret = await readCorosSecret(admin, user.id);
       if (secret) {
-        await writeCorosSecret(admin, user.id, { ...secret, last_error: msg });
+        await writeCorosSecret(admin, user.id, {
+          ...secret,
+          last_error: msg,
+          needs_reconnect: auth ? true : secret.needs_reconnect,
+        });
       }
     } catch {}
-    return jsonError(msg, 502);
+    return jsonError(msg, auth ? 401 : 502);
   }
 }
