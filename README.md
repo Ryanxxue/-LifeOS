@@ -262,6 +262,19 @@ NEXT_PUBLIC_COROS_CLIENT_NAME=生活记录面板
 
 ---
 
+## 十一、数据回归
+
+`npm run regress:data` 会对**真实 Supabase** 跑一遍所有业务表：
+
+- 用 `SUPABASE_SERVICE_ROLE_KEY` 临时创建两个一次性账号，跑完自动删除（级联清空测试行）；
+- 两个账号用 anon key + 密码登录，走和浏览器完全相同的 RLS 路径；
+- 每张表验证：新增 → 回显 → 更新 → 回显 → 软删除/归档 → 回显 → 恢复；
+- 额外覆盖：唯一约束、`updated_at` 触发器、跨用户读写隔离、匿名拒绝、`integration_secrets` 不可被客户端访问、以及 `fetchAllRows` 的 1000 行分页。
+
+约 10 秒，不读写你的真实数据。需要 `.env.local` 里的三项 Supabase 配置。
+
+---
+
 ## License
 
 个人项目，未附 License。原版交互与数据模型来自 `Ryanxxue/-LifeOS`。

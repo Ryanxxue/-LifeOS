@@ -9,6 +9,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "regress:data": "node scripts/regress-data.mjs",
     "preview:mock": "node scripts/preview-mock.mjs"
   },
   "dependencies": {
