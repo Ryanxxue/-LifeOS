@@ -150,15 +150,6 @@ export function HealthApiSheet({ open, onClose }: { open: boolean; onClose: () =
           </div>
           <div style={{ flex: 1 }}>
             <div className="rb-t">健康数据同步</div>
-            <div className="rb-s">
-              {!status
-                ? "读取中…"
-                : status.hasToken
-                  ? `已启用 · 令牌尾号 ${status.hint || "****"}${
-                      status.lastUsedAt ? ` · 最近使用 ${status.lastUsedAt.slice(0, 10)}` : ""
-                    }`
-                  : "未启用"}
-            </div>
           </div>
           <div className={"dot" + (status?.hasToken ? "" : " off")} />
         </div>

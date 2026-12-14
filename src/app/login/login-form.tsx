@@ -204,8 +204,6 @@ export function LoginForm() {
           </button>
         </form>
       )}
-
-      <p className="note">第一次登录会自动创建账号。</p>
     </div>
   );
 }

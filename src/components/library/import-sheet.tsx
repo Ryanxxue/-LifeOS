@@ -180,9 +180,6 @@ export function ImportSheet({
                 {n.text}
               </div>
             ))}
-            {parsed.notes.length > 4 && (
-              <div className="gfoot">还有 {parsed.notes.length - 4} 条…</div>
-            )}
           </div>
           {err && (
             <div style={{ color: "var(--red)", fontSize: 13, padding: "8px 18px" }}>{err}</div>

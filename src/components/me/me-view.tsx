@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLifeData, useLifeCache } from "@/lib/use-life";
 import { useActions } from "@/lib/actions";
-import { usePending } from "@/lib/pending";
 import { useUser } from "@/components/user-context";
 import { useTheme } from "@/components/ui/theme";
 import { useConfirm } from "@/components/ui/confirm";
@@ -11,9 +10,7 @@ import { useToast } from "@/components/ui/toast";
 import { usePwa } from "@/components/pwa";
 import { Segmented } from "@/components/ui/controls";
 import { createClient } from "@/lib/supabase/client";
-import { activitiesForDay } from "@/lib/metrics";
 import { lastDays, fmtClock, today } from "@/lib/date";
-import { snapshotAge } from "@/lib/snapshot";
 import {
   buildBackup,
   downloadBackup,
@@ -33,7 +30,6 @@ export function MeView() {
   const { data, isLoading, error, refetch } = useLifeData();
   const { invalidate } = useLifeCache();
   const actions = useActions();
-  const pending = usePending();
   const user = useUser();
   const { theme, glass, toggleTheme, toggleGlass } = useTheme();
   const confirm = useConfirm();
@@ -147,13 +143,6 @@ export function MeView() {
   const initial = (user.email || "·").slice(0, 1).toUpperCase();
   const last7 = lastDays(7);
   const have = last7.filter((d) => Boolean(data.health[d])).length;
-  const acts7 = last7.reduce((n, d) => n + activitiesForDay(data, d).length, 0);
-  const deletedCount =
-    data.habits.filter((h) => h.archived).length +
-    data.books.filter((b) => b.deleted_at).length +
-    data.notes.filter((n) => n.deleted_at).length +
-    data.plans.filter((p) => p.deleted_at).length;
-  const pendingN = Object.keys(pending).length;
 
   async function syncAll() {
     setSyncing(true);
@@ -352,36 +341,6 @@ export function MeView() {
         <div className="bar" style={{ margin: "10px 0 12px" }}>
           <i style={{ width: `${Math.round((have / 7) * 100)}%` }} />
         </div>
-        {[
-          ["Garmin 连接", garmin?.connected ? "已连接" : garmin?.needsReconnect ? "需重新生成 Key" : "未连接"],
-          ["COROS 连接", coros?.connected ? "已连接" : "未连接"],
-          ["上次同步", latestSync ? fmtClock(latestSync) : "尚无记录"],
-          ["近 7 天运动", `${acts7} 次`],
-          ["最近删除可恢复", `${deletedCount} 项`],
-          [
-            "本机离线队列",
-            pendingN > 0 ? `${pendingN} 条待同步` : data.offline ? "离线只读" : "正常",
-          ],
-          ["快照时间", snapshotAge(user.id) ? fmtClock(snapshotAge(user.id)) : "实时数据"],
-          ...(garmin?.lastError ? [["Garmin 错误", garmin.lastError] as [string, string]] : []),
-          ...(coros?.lastError ? [["COROS 错误", coros.lastError] as [string, string]] : []),
-        ].map(([k, v]) => (
-          <div
-            key={k}
-            style={{
-              display: "flex",
-              gap: 10,
-              fontSize: 13,
-              padding: "6px 0",
-              color: "var(--text-2)",
-            }}
-          >
-            <span style={{ width: 120, flex: "none" }}>{k}</span>
-            <span style={{ flex: 1, textAlign: "right", color: "var(--text)", wordBreak: "break-all" }}>
-              {v}
-            </span>
-          </div>
-        ))}
         {data.warnings.length > 0 && (
           <div className="gfoot" style={{ color: "var(--orange)" }}>
             本次有 {data.warnings.length} 张表没读到最新数据：{data.warnings.join("、")}，显示的是本机缓存。
@@ -431,11 +390,6 @@ export function MeView() {
           </div>
           <div style={{ flex: 1 }}>
             <div className="rb-t">Garmin Connect</div>
-            {!garmin?.connected && (
-              <div className="rb-s">
-                {garmin?.needsReconnect ? "Key 已失效，点此重新生成" : "未连接"}
-              </div>
-            )}
           </div>
           <div className={"dot" + (garmin?.connected ? "" : " off")} />
         </button>
@@ -457,9 +411,6 @@ export function MeView() {
             </div>
             <div style={{ flex: 1 }}>
               <div className="rb-t">COROS</div>
-              <div className="rb-s">
-                {coros?.configured === false ? "服务端未配置" : "未连接"}
-              </div>
             </div>
             <div className="dot off" />
           </a>
@@ -606,7 +557,6 @@ export function MeView() {
           </div>
           <div style={{ flex: 1 }}>
             <div className="rb-t">最近删除</div>
-            {deletedCount > 0 && <div className="rb-s">{deletedCount} 项可恢复</div>}
           </div>
           <Icon name="chev" size={15} className="chev" />
         </button>

@@ -5,7 +5,6 @@ import { Sheet } from "@/components/ui/sheet";
 import { useLifeData } from "@/lib/use-life";
 import { useActions } from "@/lib/actions";
 import { useToast } from "@/components/ui/toast";
-import { fmtClock } from "@/lib/date";
 import { Icon } from "@/components/ui/icon";
 
 type Item = {
@@ -83,9 +82,6 @@ export function TrashSheet({ open, onClose }: { open: boolean; onClose: () => vo
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="rb-t" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {it.label}
-                </div>
-                <div className="rb-s">
-                  {it.type} · {fmtClock(it.at)}
                 </div>
               </div>
               <button

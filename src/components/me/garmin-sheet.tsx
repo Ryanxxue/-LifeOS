@@ -5,7 +5,6 @@ import { Sheet } from "@/components/ui/sheet";
 import { Segmented } from "@/components/ui/controls";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
-import { fmtClock } from "@/lib/date";
 import type { GarminStatus } from "@/lib/types";
 
 export function GarminSheet({
@@ -117,17 +116,6 @@ export function GarminSheet({
           </div>
           <div style={{ flex: 1 }}>
             <div className="rb-t">Garmin Connect</div>
-            <div className="rb-s">
-              {!status
-                ? "读取中…"
-                : status.connected
-                  ? `已连接 · Key 尾号 ${status.hint || "****"}${
-                      status.lastSyncAt ? ` · 上次同步 ${fmtClock(status.lastSyncAt)}` : ""
-                    }`
-                  : status.needsReconnect
-                    ? "Key 已失效，请重新生成并填写"
-                    : "未连接"}
-            </div>
           </div>
           <div className={"dot" + (status?.connected ? "" : " off")} />
         </div>
@@ -184,19 +172,6 @@ export function GarminSheet({
                 取消
               </button>
             )}
-          </div>
-          <div className="sheet-note">
-            <a
-              href={
-                region === "cn"
-                  ? "https://connect.garmin.cn/app/settings/personalApiToken"
-                  : "https://connect.garmin.com/app/settings/personalApiToken"
-              }
-              target="_blank"
-              rel="noreferrer"
-            >
-              {region === "cn" ? "connect.garmin.cn" : "connect.garmin.com"} → Personal API Key
-            </a>
           </div>
         </>
       ) : (

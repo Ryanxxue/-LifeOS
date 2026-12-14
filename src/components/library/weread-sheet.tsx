@@ -5,7 +5,6 @@ import { Sheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import { useConfirm } from "@/components/ui/confirm";
 import { useLifeCache } from "@/lib/use-life";
-import { fmtClock } from "@/lib/date";
 import type { WereadStatus } from "@/lib/types";
 
 export function WereadSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -100,13 +99,6 @@ export function WereadSheet({ open, onClose }: { open: boolean; onClose: () => v
           </div>
           <div style={{ flex: 1 }}>
             <div className="rb-t">Agent Gateway</div>
-            <div className="rb-s">
-              {status?.hasKey
-                ? `已配置 · Key 尾号 ${status.keyHint || "****"}${
-                    status.lastSyncAt ? ` · 上次同步 ${fmtClock(status.lastSyncAt)}` : ""
-                  }`
-                : "未配置 Key"}
-            </div>
           </div>
           <div className={"dot" + (status?.hasKey ? "" : " off")} />
         </div>

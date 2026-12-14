@@ -151,37 +151,6 @@ export function TodayView() {
   if (coreDay) shownDay = coreDay;
   const health = coreDay ? data.health[coreDay] : undefined;
 
-  const lastRun = (data.kv["sources_last_run"] || data.kv["coros_last_run"]) as
-    | { at?: string; ok?: boolean }
-    | undefined;
-  const syncedAt =
-    lastRun?.at && lastRun.ok !== false ? new Date(lastRun.at) : null;
-  const syncedToday =
-    !!syncedAt && !isNaN(syncedAt.getTime()) && dayKey(syncedAt) === day;
-  const syncedTime = syncedAt
-    ? `${String(syncedAt.getHours()).padStart(2, "0")}:${String(syncedAt.getMinutes()).padStart(2, "0")}`
-    : "";
-  const ownBits: string[] = [];
-  if (ownHealth?.steps !== null && ownHealth?.steps !== undefined) {
-    ownBits.push(`步数 ${Math.round(Number(ownHealth.steps)).toLocaleString("zh-CN")}`);
-  }
-  if (ownHealth?.stress !== null && ownHealth?.stress !== undefined) {
-    ownBits.push(`压力 ${Math.round(Number(ownHealth.stress))}`);
-  }
-  if (ownHealth?.training_load !== null && ownHealth?.training_load !== undefined) {
-    ownBits.push(`训练负荷 ${Math.round(Number(ownHealth.training_load))}`);
-  }
-
-  const coreMissing = !hasCoreHealth(ownHealth);
-  let syncHint = "";
-  if (ownBits.length) {
-    syncHint = `今天只有${ownBits.join("、")}${syncedToday ? ` · 已同步 ${syncedTime}` : ""}`;
-  } else if (syncedToday) {
-    syncHint = `已同步 ${syncedTime}，但 Garmin / COROS 今天还没有睡眠/HRV 记录`;
-  } else if (coreMissing) {
-    syncHint = "今天还没同步身体数据";
-  }
-
   const latest = data.activities[0];
   const habitRows = habitsForDay(data, day);
   const rate = rateOfDay(data, pending, day);
@@ -276,23 +245,6 @@ export function TodayView() {
           );
         })}
       </div>
-
-      {syncHint && (health || syncedToday || ownBits.length > 0) && (
-        <div
-          className="gfoot"
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: "4px 10px",
-          }}
-        >
-          <span style={{ color: "var(--text-2)" }}>{syncHint}</span>
-          <Link className="pill" href="/me" style={{ marginLeft: "auto" }}>
-            同步
-          </Link>
-        </div>
-      )}
 
       <section className="habit-section">
         <div className="habit-head">
