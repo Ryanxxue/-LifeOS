@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { useLifeData } from "@/lib/use-life";
 import { usePending } from "@/lib/pending";
 import {
-  factorInsights,
   rateOfDay,
   avgHealth,
   seriesOf,
@@ -113,7 +112,6 @@ export function TrendView() {
   const prevRhr = avgHealth(data, prevDays, "resting_hr");
 
   const healthDays = Object.keys(data.health).length;
-  const insights = factorInsights(data, pending, days);
 
   const rateSeries: ChartSeries = {
     label: "完成率",
@@ -277,46 +275,6 @@ export function TrendView() {
             静息心率：{trendSummary(days, rhrGet, (v) => `${Math.round(v)} bpm`)}
           </div>
         </div>
-      </div>
-
-      <div className="gtitle">
-        <span>相关性 · 今天的身体状态 × 明天的完成率</span>
-      </div>
-      <div className="card corr-card">
-        {insights.map((x) => {
-          const r = x.r ?? 0;
-          const w = Math.min(50, Math.abs(r) * 50);
-          return (
-            <div className="corr-row" key={String(x.field)}>
-              <div className="cn">{x.label}</div>
-              <div className="corr-bar" aria-hidden="true">
-                <div
-                  style={{
-                    position: "absolute",
-                    left: "50%",
-                    top: 0,
-                    bottom: 0,
-                    width: 1,
-                    background: "var(--sep)",
-                  }}
-                />
-                <i
-                  style={{
-                    left: r >= 0 ? "50%" : `${50 - w}%`,
-                    width: `${w}%`,
-                    background: r >= 0 ? "var(--green)" : "var(--red)",
-                  }}
-                />
-              </div>
-              <div className="cv">
-                {x.r === null ? "数据不足" : `r=${r.toFixed(2)} · p=${x.p! < 0.01 ? "<0.01" : x.p!.toFixed(2)}`}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <div className="gfoot">
-        样本数少于 3 天不计算；p &lt; 0.05 才算统计上显著。相关不等于因果，只当作观察线索。
       </div>
 
       {healthDays === 0 && (

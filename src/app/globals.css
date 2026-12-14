@@ -1438,49 +1438,6 @@ html[data-glass="off"] .tabbar {
   border-radius: 2px;
 }
 
-.corr-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--sep);
-}
-
-.corr-row:last-child {
-  border-bottom: 0;
-}
-
-.corr-row .cn {
-  font-size: 13.5px;
-  width: 86px;
-  flex: none;
-}
-
-.corr-bar {
-  flex: 1;
-  height: 7px;
-  border-radius: 4px;
-  background: var(--fill);
-  position: relative;
-  overflow: hidden;
-}
-
-.corr-bar i {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-radius: 4px;
-}
-
-.corr-row .cv {
-  width: 74px;
-  text-align: right;
-  font-size: 11.5px;
-  color: var(--text-3);
-  font-variant-numeric: tabular-nums;
-  flex: none;
-}
-
 /* ---------------- 寮瑰眰 ---------------- */
 
 .sheet-backdrop {
@@ -1850,11 +1807,6 @@ html[data-glass="on"] .review {
   }
   .calendar-side .gtitle:first-child {
     margin-top: 0;
-  }
-  .corr-card {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 36px;
   }
 }
 
