@@ -15,8 +15,8 @@
 | 今日 | 今日身体状态（睡眠/深睡/HRV/静息心率/压力/训练负荷/步数）、打卡胶囊、编辑打卡项、本周回顾对比上周、在读横滑、最近运动 |
 | 日历 | 月历完成度热力（4 级）、有运动标记、点选某天查看打卡/身体数据/运动记录、回到今天 |
 | 阅读与学习 | 三列书架（在读/读完筛选）、封面渐变、书籍详情、进度滑杆、划线增删、粘贴划线导入、学习计划周目标与「记一次」 |
-| 趋势 | 30/60/90 天切换、完成率/睡眠/HRV 均值与上期对比、sparkline、折线图、HRV×静息心率双线、身体状态 × 次日完成率相关性（r 与 p 值） |
-| 我的 | 账号信息、数据健康、COROS 连接/同步/诊断、微信读书 Key、外观（深色/玻璃）、JSON 备份导出导入、最近删除恢复、打卡项管理、退出登录 |
+| 趋势 | 30/60/90 天切换、完成率/睡眠/HRV 均值与上期对比、sparkline、折线图、HRV×静息心率双线 |
+| 我的 | 账号信息、数据健康、COROS 连接/同步/诊断、健康数据 API、微信读书 Key、外观（深色/玻璃）、JSON 备份导出导入、最近删除恢复、打卡项管理、退出登录 |
 
 其他：邮箱验证码登录、行级安全（RLS）、软删除、离线打卡队列（联网自动重放）、本机快照（后端不可达时只读展示）、PWA manifest。
 
@@ -202,6 +202,32 @@ NEXT_PUBLIC_COROS_CLIENT_NAME=生活记录面板
 
 > COROS 官方接口与返回格式可能变化。解析器对「纯文本报告」和「结构化 JSON」都做了兼容，并在越界/单位不明时跳过该字段。
 
+### 5.1 对外健康数据接口
+
+在「我的 → 健康数据 API」生成一次令牌，之后可以从 iOS 快捷指令、脚本或其他设备直接同步 `health_daily`：
+
+| 方法 | 地址 | 用途 |
+|---|---|---|
+| `POST` | `/api/health/sync` | 写入/更新，`Authorization: Bearer <令牌>` |
+| `GET` | `/api/health/sync?from=2026-01-01&to=2026-12-31&limit=2000` | 读回全部健康数据，最多 2000 天 |
+| `OPTIONS` | `/api/health/sync` | CORS 预检 |
+
+可写字段：`sleep_total`、`sleep_deep`、`sleep_rem`、`sleep_light`（小时）、`hrv`（ms）、`resting_hr`（bpm）、`stress`（0–100）、`training_load`、`steps`。只传需要的字段，未传的字段保持库里原值；一天一条，按 `owner_id + day` upsert。
+
+```bash
+curl -X POST https://lifeos-sandy-eight.vercel.app/api/health/sync \
+  -H "Authorization: Bearer lhk_xxx" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "source": "apple-health",
+    "days": [
+      { "day": "2026-12-14", "sleep_total": 7.5, "hrv": 45, "resting_hr": 52, "steps": 8000 }
+    ]
+  }'
+```
+
+返回 `{ ok, written, skipped, errors }`。单次最多 1000 天，请求体上限 1 MB；`source` 不传时沿用原值。令牌只在生成时显示一次，服务端只存 SHA-256 哈希（`integration_secrets`，provider `health_api`），可随时在「我的」撤销。
+
 ---
 
 ## 六、微信读书（可选）
@@ -243,6 +269,7 @@ NEXT_PUBLIC_COROS_CLIENT_NAME=生活记录面板
 - anon key 可以公开，前提是 RLS 正确；不要关闭 RLS。
 - service_role key 只放 Vercel 环境变量，绝不进 `NEXT_PUBLIC_*`、不进仓库。
 - `/api/coros/*`、`/api/weread/*` 都会先校验登录 session；写入时 `owner_id` 只取自 session，不信任请求体。
+- `/api/health/sync` 用独立的 Bearer 令牌（只存 SHA-256 哈希）；`owner_id` 由令牌反查，不接受请求体指定。令牌可在「我的 → 健康数据 API」撤销。
 - 建议在 Supabase 里开启邮箱确认，并在 Auth → Rate Limits 里收紧 OTP 频率。
 
 ---

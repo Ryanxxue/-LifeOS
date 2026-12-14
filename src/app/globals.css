@@ -695,6 +695,41 @@ html[data-glass="off"] .tabbar {
   border-radius: 999px;
 }
 
+/* ---------------- 对外健康数据 API ---------------- */
+.api-token {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--fill);
+}
+
+.api-token code {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  word-break: break-all;
+}
+
+.api-token .btn {
+  flex: none;
+}
+
+.api-pre {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--text-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-x: auto;
+  white-space: pre;
+}
+
 /* ---------------- 琛ㄥ崟 ---------------- */
 
 .field {

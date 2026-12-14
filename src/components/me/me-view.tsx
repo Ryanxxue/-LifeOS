@@ -25,6 +25,7 @@ import { ImportSheet } from "@/components/library/import-sheet";
 import { WereadSheet } from "@/components/library/weread-sheet";
 import { TrashSheet } from "./trash-sheet";
 import { DiagnosticsSheet } from "./diagnostics-sheet";
+import { HealthApiSheet } from "./health-api-sheet";
 
 export function MeView() {
   const { data, isLoading, error, refetch } = useLifeData();
@@ -47,6 +48,7 @@ export function MeView() {
   const [wereadOpen, setWereadOpen] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
   const [diagOpen, setDiagOpen] = useState(false);
+  const [healthApiOpen, setHealthApiOpen] = useState(false);
   const [iosHint, setIosHint] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -405,6 +407,17 @@ export function MeView() {
           <div className={"dot" + (weread?.hasKey ? "" : " off")} />
         </button>
 
+        <button className="rowbtn" onClick={() => setHealthApiOpen(true)}>
+          <div className="icbox" style={{ background: "var(--green)" }}>
+            <Icon name="heart" size={16} />
+          </div>
+          <div style={{ flex: 1 }}>
+            <div className="rb-t">健康数据 API</div>
+            <div className="rb-s">用令牌从快捷指令或脚本写入睡眠、HRV、步数等</div>
+          </div>
+          <Icon name="chev" size={15} className="chev" />
+        </button>
+
         <button className="rowbtn" onClick={() => setImportOpen(true)}>
           <div className="icbox" style={{ background: "var(--fill-2)", color: "var(--text)" }}>
             <Icon name="pen" size={16} />
@@ -572,6 +585,7 @@ export function MeView() {
       <WereadSheet open={wereadOpen} onClose={() => setWereadOpen(false)} />
       <TrashSheet open={trashOpen} onClose={() => setTrashOpen(false)} />
       <DiagnosticsSheet open={diagOpen} onClose={() => setDiagOpen(false)} />
+      <HealthApiSheet open={healthApiOpen} onClose={() => setHealthApiOpen(false)} />
     </>
   );
 }
