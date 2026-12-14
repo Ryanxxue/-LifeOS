@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 
 function segs(values: (number | null)[]): { x: number; y: number }[][] {
   const out: { x: number; y: number }[][] = [];
@@ -96,6 +96,7 @@ export function LineChart({
   height?: number;
 }) {
   const uid = useId().replace(/[:]/g, "");
+  const [hover, setHover] = useState<number | null>(null);
   const W = 340;
   const H = 150;
   const left = 2;
@@ -148,88 +149,158 @@ export function LineChart({
       ]
     : [];
 
+  const hoverDay = hover !== null ? days[hover] : null;
+  const hoverRows =
+    hoverDay === null
+      ? []
+      : series
+          .map((s) => ({ s, v: s.get(hoverDay) }))
+          .filter((r): r is { s: ChartSeries; v: number } => r.v !== null && isFinite(r.v));
+
+  const pointFromEvent = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!days.length) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width) return;
+    const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+    setHover(Math.round(ratio * (days.length - 1)));
+  };
+
   return (
-    <svg
-      width="100%"
-      style={{ width: "100%", height: "auto", display: "block" }}
-      viewBox={`0 0 ${W} ${H}`}
-      role="img"
-      aria-label={series.map((s) => s.label).join("、") + " 趋势图"}
+    <div
+      style={{ position: "relative", touchAction: "pan-y" }}
+      onPointerDown={pointFromEvent}
+      onPointerMove={pointFromEvent}
+      onPointerLeave={() => setHover(null)}
+      onPointerCancel={() => setHover(null)}
     >
-      <defs>
-        {series.map((s, si) => (
-          <linearGradient key={si} id={`g-${uid}-${si}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={s.color} stopOpacity="0.22" />
-            <stop offset="100%" stopColor={s.color} stopOpacity="0" />
-          </linearGradient>
-        ))}
-      </defs>
+      <svg
+        width="100%"
+        style={{ width: "100%", height: "auto", display: "block" }}
+        viewBox={`0 0 ${W} ${H}`}
+        role="img"
+        aria-label={series.map((s) => s.label).join("、") + " 趋势图"}
+      >
+        <defs>
+          {series.map((s, si) => (
+            <linearGradient key={si} id={`g-${uid}-${si}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={s.color} stopOpacity="0.22" />
+              <stop offset="100%" stopColor={s.color} stopOpacity="0" />
+            </linearGradient>
+          ))}
+        </defs>
 
-      {grid.map((g, i) => (
-        <g key={i}>
-          <line x1={left} x2={W - right} y1={g.y} y2={g.y} stroke="var(--sep)" strokeWidth="1" strokeDasharray={i === 2 ? "" : "3 4"} />
-          <text x={W - right + 4} y={g.y + 3} fontSize="7.5" fill="var(--text-3)">
-            {labelFmt(g.v)}
-          </text>
-        </g>
-      ))}
-
-      {series.map((s, si) => {
-        const vals = days.map((d) => s.get(d));
-        const parts = segs(vals);
-        const line = parts
-          .map((seg) =>
-            seg
-              .map((p, i) => `${i === 0 ? "M" : "L"}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`)
-              .join(" "),
-          )
-          .join(" ");
-
-        const solid = parts.filter((seg) => seg.length >= 2);
-        const areaD = solid
-          .map((seg) => {
-            const baseY = H - bottom;
-            return (
-              `M${sx(seg[0].x).toFixed(1)},${baseY} ` +
-              seg.map((p) => `L${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ") +
-              ` L${sx(seg[seg.length - 1].x).toFixed(1)},${baseY} Z`
-            );
-          })
-          .join(" ");
-
-        return (
-          <g key={si}>
-            {series.length === 1 && areaD && <path d={areaD} fill={`url(#g-${uid}-${si})`} />}
-            <path
-              d={line}
-              fill="none"
-              stroke={s.color}
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            {parts
-              .flat()
-              .filter((_, idx, arr) => arr.length <= 16 || idx === arr.length - 1)
-              .map((p, pi) => (
-                <circle key={pi} cx={sx(p.x)} cy={sy(p.y)} r="1.9" fill={s.color} />
-              ))}
+        {grid.map((g, i) => (
+          <g key={i}>
+            <line x1={left} x2={W - right} y1={g.y} y2={g.y} stroke="var(--sep)" strokeWidth="1" strokeDasharray={i === 2 ? "" : "3 4"} />
+            <text x={W - right + 4} y={g.y + 3} fontSize="10.5" fill="var(--text-3)">
+              {labelFmt(g.v)}
+            </text>
           </g>
-        );
-      })}
+        ))}
 
-      {xLabels.map((x, i) => (
-        <text
-          key={i}
-          x={sx(x.i)}
-          y={H - 4}
-          fontSize="7.5"
-          fill="var(--text-3)"
-          textAnchor={i === 0 ? "start" : i === 2 ? "end" : "middle"}
+        {series.map((s, si) => {
+          const vals = days.map((d) => s.get(d));
+          const parts = segs(vals);
+          const line = parts
+            .map((seg) =>
+              seg
+                .map((p, i) => `${i === 0 ? "M" : "L"}${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`)
+                .join(" "),
+            )
+            .join(" ");
+
+          const solid = parts.filter((seg) => seg.length >= 2);
+          const areaD = solid
+            .map((seg) => {
+              const baseY = H - bottom;
+              return (
+                `M${sx(seg[0].x).toFixed(1)},${baseY} ` +
+                seg.map((p) => `L${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ") +
+                ` L${sx(seg[seg.length - 1].x).toFixed(1)},${baseY} Z`
+              );
+            })
+            .join(" ");
+
+          return (
+            <g key={si}>
+              {series.length === 1 && areaD && <path d={areaD} fill={`url(#g-${uid}-${si})`} />}
+              <path
+                d={line}
+                fill="none"
+                stroke={s.color}
+                strokeWidth="1.7"
+                strokeDasharray={series.length > 1 ? ["", "5 4", "2 3"][si % 3] : undefined}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {parts
+                .flat()
+                .filter((_, idx, arr) => arr.length <= 16 || idx === arr.length - 1)
+                .map((p, pi) => (
+                  <circle key={pi} cx={sx(p.x)} cy={sy(p.y)} r="1.9" fill={s.color} />
+                ))}
+            </g>
+          );
+        })}
+
+        {hover !== null && days.length > 1 && (
+          <g aria-hidden="true">
+            <line
+              x1={sx(hover)}
+              x2={sx(hover)}
+              y1={top}
+              y2={H - bottom}
+              stroke="var(--text-3)"
+              strokeWidth="1"
+              strokeDasharray="2 3"
+            />
+            {series.map((s, si) => {
+              const v = s.get(days[hover]);
+              if (v === null || !isFinite(v)) return null;
+              return (
+                <circle
+                  key={si}
+                  cx={sx(hover)}
+                  cy={sy(v)}
+                  r="3"
+                  fill={s.color}
+                  stroke="var(--card)"
+                  strokeWidth="1.5"
+                />
+              );
+            })}
+          </g>
+        )}
+
+        {xLabels.map((x, i) => (
+          <text
+            key={i}
+            x={sx(x.i)}
+            y={H - 4}
+            fontSize="10.5"
+            fill="var(--text-3)"
+            textAnchor={i === 0 ? "start" : i === 2 ? "end" : "middle"}
+          >
+            {x.text}
+          </text>
+        ))}
+      </svg>
+
+      {hover !== null && hoverDay !== null && hoverRows.length > 0 && (
+        <div
+          className="chart-tip"
+          aria-hidden="true"
+          style={{ left: `${Math.min(84, Math.max(16, (sx(hover) / W) * 100))}%` }}
         >
-          {x.text}
-        </text>
-      ))}
-    </svg>
+          <div className="d">{hoverDay.slice(5).replace("-", "/")}</div>
+          {hoverRows.map(({ s, v }) => (
+            <div className="v" key={s.label}>
+              <i style={{ background: s.color }} />
+              {s.label} {(s.fmt || ((n: number) => String(Math.round(n))))(v)}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

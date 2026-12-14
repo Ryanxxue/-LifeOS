@@ -37,13 +37,12 @@ export function Segmented<T extends string | number>({
   className?: string;
 }) {
   return (
-    <div className={cn("seg", mini && "mini", className)} role="tablist">
+    <div className={cn("seg", mini && "mini", className)} role="group">
       {options.map((o) => (
         <button
           key={String(o.value)}
           type="button"
-          role="tab"
-          aria-selected={value === o.value}
+          aria-pressed={value === o.value}
           className={cn(value === o.value && "on")}
           onClick={() => onChange(o.value)}
         >

@@ -54,7 +54,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
           </p>
         )}
         <div className="sheet-actions">
-          <button className="btn" onClick={() => close(false)}>
+          <button className="btn" autoFocus onClick={() => close(false)}>
             {state?.opts.cancelText || "取消"}
           </button>
           <button

@@ -112,10 +112,21 @@ export function LoginForm() {
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                aria-invalid={err ? true : undefined}
+                aria-describedby={err ? "login-error" : undefined}
               />
             </label>
           </div>
-          {err && <div className="err" style={{ color: "var(--red)", fontSize: 13, margin: "10px 4px" }}>{err}</div>}
+          {err && (
+            <div
+              id="login-error"
+              role="alert"
+              className="err"
+              style={{ color: "var(--red)", fontSize: 13, margin: "10px 4px" }}
+            >
+              {err}
+            </div>
+          )}
           <button className="btn primary block" style={{ height: 50 }} disabled={busy} type="submit">
             {busy ? "发送中…" : "发送验证码"}
           </button>
@@ -146,21 +157,34 @@ export function LoginForm() {
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={8}
-                placeholder="可选"
+                placeholder="6 位数字"
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, ""))}
+                aria-invalid={err ? true : undefined}
+                aria-describedby={err ? "login-error" : undefined}
               />
             </label>
           </div>
           {notice && !err && (
-            <div style={{ color: "var(--text-2)", fontSize: 13, margin: "10px 4px", lineHeight: 1.6 }}>
+            <div
+              role="status"
+              style={{ color: "var(--text-2)", fontSize: 13, margin: "10px 4px", lineHeight: 1.6 }}
+            >
               {notice}
               <br />
               点邮件里的 <b>Sign in / 登录</b> 按钮就会自动回到这里完成登录。
               如果邮件模板里包含 6 位验证码，也可以直接填在上面。
             </div>
           )}
-          {err && <div style={{ color: "var(--red)", fontSize: 13, margin: "10px 4px" }}>{err}</div>}
+          {err && (
+            <div
+              id="login-error"
+              role="alert"
+              style={{ color: "var(--red)", fontSize: 13, margin: "10px 4px" }}
+            >
+              {err}
+            </div>
+          )}
           <button
             className="btn primary block"
             style={{ height: 50, marginTop: 6 }}

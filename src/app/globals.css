@@ -16,8 +16,9 @@
   --sep: rgba(84, 84, 88, 0.55);
   --text: #ffffff;
   --text-2: rgba(235, 235, 245, 0.62);
-  --text-3: rgba(235, 235, 245, 0.46);
+  --text-3: rgba(235, 235, 245, 0.56);
   --blue: #0a84ff;
+  --blue-btn: #0a6fd8;
   --green: #30d158;
   --red: #ff453a;
   --orange: #ff9f0a;
@@ -48,12 +49,13 @@
   --fill-3: rgba(120, 120, 128, 0.3);
   --sep: rgba(60, 60, 67, 0.14);
   --text: #000000;
-  --text-2: rgba(60, 60, 67, 0.6);
-  --text-3: rgba(60, 60, 67, 0.46);
-  --blue: #007aff;
-  --green: #34c759;
-  --red: #ff3b30;
-  --orange: #ff9f0a;
+  --text-2: rgba(60, 60, 67, 0.78);
+  --text-3: rgba(60, 60, 67, 0.75);
+  --blue: #0066d6;
+  --blue-btn: #005fbf;
+  --green: #1a7f37;
+  --red: #d70015;
+  --orange: #9a5b00;
   --indigo: #5e5ce6;
   --pink: #ff375f;
   --teal: #30b0c7;
@@ -229,7 +231,16 @@ html[data-glass="off"] .topbar {
   place-items: center;
   background: var(--fill);
   color: var(--text);
+  position: relative;
   transition: transform 0.12s, background 0.12s;
+}
+
+/* 视觉尺寸保持 36px，命中区扩到 44px */
+.iconbtn::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
 }
 
 .iconbtn:active {
@@ -270,7 +281,7 @@ html[data-glass="off"] .tabbar {
   gap: 3px;
   padding: 9px 0 7px;
   color: var(--text-3);
-  font-size: 10.5px;
+  font-size: 11.5px;
   transition: color 0.15s;
 }
 
@@ -539,7 +550,7 @@ html[data-glass="off"] .tabbar {
 }
 
 .btn.primary {
-  background: var(--blue);
+  background: var(--blue-btn);
   color: #fff;
 }
 
@@ -624,8 +635,64 @@ html[data-glass="off"] .tabbar {
 }
 
 .seg.mini button {
-  padding: 4px 9px;
+  padding: 5px 9px;
   font-size: 12px;
+  min-height: 30px;
+}
+
+/* 图表趋势摘要 + 触摸十字线数值 */
+.chart-sum {
+  margin: 8px 2px 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.chart-tip {
+  position: absolute;
+  top: 2px;
+  z-index: 2;
+  transform: translateX(-50%);
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--card2);
+  border: 1px solid var(--sep);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.chart-tip .d {
+  color: var(--text-2);
+  font-size: 10.5px;
+}
+
+.chart-tip .v {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.chart-tip .v i {
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  flex: none;
+}
+
+/* 颜色圆点：视觉 32px，命中区 44px */
+.color-dot {
+  position: relative;
+}
+
+.color-dot::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
 }
 
 /* ---------------- 琛ㄥ崟 ---------------- */
@@ -650,6 +717,15 @@ html[data-glass="off"] .tabbar {
   border: 0;
   outline: none;
   background: none;
+}
+
+/* 覆盖上面 outline:none，保住键盘可达性 */
+.field input:focus-visible,
+.field select:focus-visible,
+.field textarea:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 
 .field textarea {
@@ -1142,17 +1218,25 @@ html[data-glass="off"] .tabbar {
 .cal-nav {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 .cal-nav button {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   border-radius: 999px;
   display: grid;
   place-items: center;
   color: var(--text-2);
   background: var(--fill);
+  position: relative;
+}
+
+.cal-nav button::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
 }
 
 .cal-nav button.wide {
@@ -1458,6 +1542,12 @@ html[data-glass="off"] .tabbar {
 .sheet-h button {
   color: var(--blue);
   font-size: 15px;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  margin: -10px -8px -10px 0;
+  border-radius: 999px;
 }
 
 .sheet-body {
@@ -1539,6 +1629,11 @@ html[data-glass="off"] .tabbar {
   color: var(--blue);
   font-weight: 500;
   white-space: nowrap;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  margin: -11px -10px -11px 0;
 }
 
 /* ---------------- 寮€鍏?---------------- */
@@ -1551,6 +1646,14 @@ html[data-glass="off"] .tabbar {
   position: relative;
   flex: none;
   transition: background 0.18s;
+}
+
+/* 扩大命中区到 45px 高 */
+.sw::before {
+  content: "";
+  position: absolute;
+  inset: -8px -4px;
+  border-radius: 999px;
 }
 
 .sw::after {
@@ -1694,9 +1797,7 @@ html[data-glass="on"] .plan,
 html[data-glass="on"] .cal,
 html[data-glass="on"] .chartcard,
 html[data-glass="on"] .review {
-  background: color-mix(in srgb, var(--card) 92%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--card) 94%, transparent);
 }
 
 /* ---------------- 妗岄潰瀹藉睆 ---------------- */
@@ -1801,6 +1902,14 @@ html[data-glass="on"] .review {
   color: var(--blue);
   font-size: 13px;
   padding: 6px 4px;
+  position: relative;
+}
+
+.habit-edit::after {
+  content: "";
+  position: absolute;
+  inset: -7px -4px;
+  border-radius: 8px;
 }
 
 .habit-add {
@@ -1810,9 +1919,17 @@ html[data-glass="on"] .review {
   display: grid;
   place-items: center;
   color: #fff;
-  background: var(--blue);
+  background: var(--blue-btn);
   box-shadow: 0 6px 16px rgba(10, 132, 255, 0.28);
+  position: relative;
   transition: transform 0.12s;
+}
+
+.habit-add::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
 }
 
 .habit-add:active {
@@ -1929,12 +2046,12 @@ html[data-glass="on"] .review {
 .habit-actions {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 8px;
 }
 
 .habit-actions .iconbtn {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
 }
 
 .habit-actions .iconbtn.danger {
@@ -2022,7 +2139,7 @@ html[data-glass="on"] .review {
   }
 
   .tab span {
-    font-size: 10px;
+    font-size: 11.5px;
   }
 
   .toast-wrap {

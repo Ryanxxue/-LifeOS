@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLifeData } from "@/lib/use-life";
 import { useActions } from "@/lib/actions";
 import { usePending } from "@/lib/pending";
@@ -14,7 +14,7 @@ import {
   sportIcon,
   sportName,
 } from "@/lib/metrics";
-import { addMonths, dayKey, duration, fmtCN, parseDay, today, WK } from "@/lib/date";
+import { addDays, addMonths, dayKey, duration, fmtCN, parseDay, today, WK } from "@/lib/date";
 import { tint } from "@/lib/cover";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
@@ -37,6 +37,54 @@ export function CalendarView() {
   const now = new Date();
   const [view, setView] = useState(() => new Date(now.getFullYear(), now.getMonth(), 1));
   const [selDay, setSelDay] = useState(today());
+  const [focusDay, setFocusDay] = useState(today());
+  const cellRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+  const wantFocus = useRef(false);
+
+  function moveFocus(e: React.KeyboardEvent<HTMLButtonElement>, day: string) {
+    let target: string | null = null;
+    const dow = parseDay(day).getDay();
+    switch (e.key) {
+      case "ArrowLeft":
+        target = addDays(day, -1);
+        break;
+      case "ArrowRight":
+        target = addDays(day, 1);
+        break;
+      case "ArrowUp":
+        target = addDays(day, -7);
+        break;
+      case "ArrowDown":
+        target = addDays(day, 7);
+        break;
+      case "Home":
+        target = addDays(day, -dow);
+        break;
+      case "End":
+        target = addDays(day, 6 - dow);
+        break;
+      case "PageUp":
+        target = dayKey(addMonths(parseDay(day), -1));
+        break;
+      case "PageDown":
+        target = dayKey(addMonths(parseDay(day), 1));
+        break;
+      default:
+        return;
+    }
+    e.preventDefault();
+    if (target === focusDay) {
+      cellRefs.current.get(target)?.focus();
+      return;
+    }
+    const td = parseDay(target);
+    if (td.getMonth() !== view.getMonth() || td.getFullYear() !== view.getFullYear()) {
+      setView(new Date(td.getFullYear(), td.getMonth(), 1));
+    }
+    wantFocus.current = true;
+    setSelDay(target);
+    setFocusDay(target);
+  }
 
   const cells = useMemo(() => {
     const y = view.getFullYear();
@@ -50,6 +98,12 @@ export function CalendarView() {
       return { day: dayKey(d), num: d.getDate(), out: d.getMonth() !== m };
     });
   }, [view]);
+
+  useEffect(() => {
+    if (!wantFocus.current) return;
+    wantFocus.current = false;
+    cellRefs.current.get(focusDay)?.focus();
+  }, [focusDay, view, cells]);
 
   if (isLoading) {
     return (
@@ -95,6 +149,9 @@ export function CalendarView() {
   const acts = activitiesForDay(data, selDay);
   const health = data.health[selDay];
   const sd = parseDay(selDay);
+  const tabDay = cells.some((c) => c.day === focusDay)
+    ? focusDay
+    : cells.find((c) => !c.out)?.day || cells[0]?.day || focusDay;
 
   return (
     <>
@@ -119,6 +176,7 @@ export function CalendarView() {
               onClick={() => {
                 setView(new Date(now.getFullYear(), now.getMonth(), 1));
                 setSelDay(today());
+                setFocusDay(today());
               }}
             >
               今天
@@ -154,8 +212,18 @@ export function CalendarView() {
             return (
               <button
                 key={c.day}
+                ref={(el) => {
+                  if (el) cellRefs.current.set(c.day, el);
+                  else cellRefs.current.delete(c.day);
+                }}
                 className={cls}
-                onClick={() => setSelDay(c.day)}
+                tabIndex={c.day === tabDay ? 0 : -1}
+                onClick={() => {
+                  setSelDay(c.day);
+                  setFocusDay(c.day);
+                }}
+                onKeyDown={(e) => moveFocus(e, c.day)}
+                aria-current={c.day === today() ? "date" : undefined}
                 aria-label={`${fmtCN(c.day)}${lv ? `，完成率等级 ${lv}` : ""}${
                   actsOfDay.length ? `，${actsOfDay.length} 条运动` : ""
                 }`}

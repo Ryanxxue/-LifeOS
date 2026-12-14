@@ -27,7 +27,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       const t = localStorage.getItem("lifeos.theme");
       const g = localStorage.getItem("lifeos.glass");
       if (t === "light" || t === "dark") setTheme(t);
-      if (g === "off") setGlass(false);
+      if (g === "off") {
+        setGlass(false);
+      } else if (g === null) {
+        // 低端设备默认关闭玻璃，避免滚动掉帧
+        const nav = navigator as Navigator & { deviceMemory?: number };
+        const lowMem = (nav.deviceMemory ?? 8) <= 4;
+        const lowCpu = (nav.hardwareConcurrency ?? 8) <= 4;
+        if (lowMem || lowCpu) setGlass(false);
+      }
     } catch {}
   }, []);
 

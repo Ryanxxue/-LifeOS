@@ -64,7 +64,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {TABS.map((t) => {
             const on = pathname === t.href;
             return (
-              <Link key={t.href} href={t.href} className={"side-link" + (on ? " on" : "")}>
+              <Link
+                key={t.href}
+                href={t.href}
+                className={"side-link" + (on ? " on" : "")}
+                aria-current={on ? "page" : undefined}
+              >
                 <Icon name={t.icon} size={18} />
                 <span>{t.label}</span>
               </Link>
@@ -104,7 +109,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {TABS.map((t) => {
               const on = pathname === t.href;
               return (
-                <Link key={t.href} href={t.href} className={"tab" + (on ? " on" : "")}>
+                <Link
+                  key={t.href}
+                  href={t.href}
+                  className={"tab" + (on ? " on" : "")}
+                  aria-current={on ? "page" : undefined}
+                >
                   <Icon name={t.icon} size={21} />
                   <span>{t.label === "阅读与学习" ? "学习" : t.label}</span>
                 </Link>

@@ -25,6 +25,28 @@ function delta(cur: number | null, prev: number | null): { text: string; cls: st
   };
 }
 
+function trendSummary(
+  days: string[],
+  get: (d: string) => number | null,
+  fmt: (v: number) => string,
+): string {
+  const pts = days
+    .map((d) => ({ d, v: get(d) }))
+    .filter((p): p is { d: string; v: number } => p.v !== null && isFinite(p.v));
+  if (!pts.length) return "这段时间还没有数据。";
+  const avg = pts.reduce((n, p) => n + p.v, 0) / pts.length;
+  let min = pts[0];
+  let max = pts[0];
+  for (const p of pts) {
+    if (p.v < min.v) min = p;
+    if (p.v > max.v) max = p;
+  }
+  const fd = (d: string) => d.slice(5).replace("-", "/");
+  return `平均 ${fmt(avg)}，最高 ${fmt(max.v)}（${fd(max.d)}），最低 ${fmt(min.v)}（${fd(
+    min.d,
+  )}），共 ${pts.length} 天有数据。`;
+}
+
 export function TrendView() {
   const { data, isLoading, error, refetch } = useLifeData();
   const pending = usePending();
@@ -215,6 +237,18 @@ export function TrendView() {
             />
           </div>
           <LineChart days={days} series={[chart === "rate" ? rateSeries : sleepSeries]} />
+          <div className="chart-sum">
+            {chart === "rate"
+              ? trendSummary(
+                  days,
+                  (d) => {
+                    const r = rateGet(d);
+                    return r === null ? null : r * 100;
+                  },
+                  (v) => `${Math.round(v)}%`,
+                )
+              : trendSummary(days, sleepGet, (v) => `${v.toFixed(1)} 小时`)}
+          </div>
         </div>
 
         <div className="chartcard">
@@ -226,12 +260,22 @@ export function TrendView() {
                 HRV
               </span>
               <span>
-                <i style={{ background: "var(--pink)" }} />
+                <i
+                  style={{
+                    background:
+                      "repeating-linear-gradient(90deg, var(--pink) 0 3px, transparent 3px 6px)",
+                  }}
+                />
                 心率
               </span>
             </div>
           </div>
           <LineChart days={days} series={[hrvSeries, rhrSeries]} />
+          <div className="chart-sum">
+            HRV：{trendSummary(days, hrvGet, (v) => `${Math.round(v)} ms`)}
+            <br />
+            静息心率：{trendSummary(days, rhrGet, (v) => `${Math.round(v)} bpm`)}
+          </div>
         </div>
       </div>
 

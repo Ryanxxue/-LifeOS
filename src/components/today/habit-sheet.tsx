@@ -35,6 +35,34 @@ const COLORS = [
   "#FF453A",
 ];
 
+const ICON_LABELS: Record<string, string> = {
+  check: "完成",
+  run: "跑步",
+  book: "阅读",
+  bed: "睡眠",
+  drop: "喝水",
+  heart: "心率",
+  med: "冥想",
+  flame: "坚持",
+  pen: "记录",
+  sparkles: "灵感",
+  strength: "力量",
+  yoga: "瑜伽",
+  walk: "散步",
+  sun: "晒太阳",
+};
+
+const COLOR_LABELS: Record<string, string> = {
+  "#0A84FF": "蓝色",
+  "#30D158": "绿色",
+  "#FF9F0A": "橙色",
+  "#FF375F": "玫红",
+  "#5E5CE6": "靛蓝",
+  "#BF5AF2": "紫色",
+  "#40C8E0": "青色",
+  "#FF453A": "红色",
+};
+
 export function HabitSheet({
   open,
   onClose,
@@ -118,16 +146,21 @@ export function HabitSheet({
       <div className="gtitle" style={{ margin: "4px 20px 8px" }}>
         图标
       </div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "0 18px 14px" }}>
+      <div
+        style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "0 18px 14px" }}
+        role="group"
+        aria-label="选择图标"
+      >
         {ICONS.map((ic) => (
           <button
             key={ic}
             type="button"
-            aria-label={ic}
+            aria-label={ICON_LABELS[ic] || ic}
+            aria-pressed={icon === ic}
             onClick={() => setIcon(ic)}
             style={{
-              width: 40,
-              height: 40,
+              width: 44,
+              height: 44,
               borderRadius: 12,
               display: "grid",
               placeItems: "center",
@@ -143,12 +176,18 @@ export function HabitSheet({
       <div className="gtitle" style={{ margin: "4px 20px 8px" }}>
         颜色
       </div>
-      <div style={{ display: "flex", gap: 10, padding: "0 18px 16px" }}>
+      <div
+        style={{ display: "flex", gap: 10, padding: "0 18px 16px" }}
+        role="group"
+        aria-label="选择颜色"
+      >
         {COLORS.map((c) => (
           <button
             key={c}
             type="button"
-            aria-label={c}
+            className="color-dot"
+            aria-label={COLOR_LABELS[c] || c}
+            aria-pressed={color === c}
             onClick={() => setColor(c)}
             style={{
               width: 32,
