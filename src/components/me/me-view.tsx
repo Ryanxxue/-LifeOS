@@ -290,7 +290,7 @@ export function MeView() {
             {initial}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="rb-t" style={{ fontSize: 16 }}>{user.email || "已登录"}</div>
+            <div className="rb-t">{user.email || "已登录"}</div>
           </div>
         </div>
         <button

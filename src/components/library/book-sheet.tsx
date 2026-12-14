@@ -135,8 +135,8 @@ export function BookSheet({
           </div>
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 19, fontWeight: 600, lineHeight: 1.35 }}>{book.title}</div>
-          <div style={{ color: "var(--text-2)", fontSize: 13, marginTop: 3 }}>
+          <div style={{ fontSize: "var(--fs-section)", fontWeight: 600, lineHeight: 1.35 }}>{book.title}</div>
+          <div style={{ color: "var(--text-2)", fontSize: "var(--fs-caption)", marginTop: 3 }}>
             {book.author || "未知作者"}
             {book.total_pages ? ` · ${book.total_pages} 页` : ""}
           </div>
@@ -178,7 +178,7 @@ export function BookSheet({
       </div>
 
       <div className="sec-head" style={{ margin: "0 18px 8px" }}>
-        <div className="sec-t" style={{ fontSize: 15 }}>
+        <div className="sec-t">
           划线 · {notes.length}
         </div>
         <div style={{ display: "flex", gap: 12 }}>
