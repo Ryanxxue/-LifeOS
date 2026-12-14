@@ -13,19 +13,16 @@ import {
   hasCoreHealth,
   isDone,
   latestHealthDay,
-  rateOfDay,
   streak,
   weekReview,
-  activitiesForDay,
   sportIcon,
   sportName,
 } from "@/lib/metrics";
-import { dayKey, duration, fmtCN, fmtCNWeek, today } from "@/lib/date";
+import { duration, fmtCN, today } from "@/lib/date";
 import { coverOf, tint } from "@/lib/cover";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
-import { sourceLabel } from "@/lib/sources/merge";
 import type { Habit } from "@/lib/types";
 import { HabitSheet } from "./habit-sheet";
 
@@ -115,7 +112,6 @@ export function TodayView() {
     return (
       <>
         <div className="head">
-          <div className="date">{fmtCNWeek(day)}</div>
           <h2>今日</h2>
         </div>
         <div className="skeleton" style={{ height: 78, marginBottom: 10 }} />
@@ -145,15 +141,12 @@ export function TodayView() {
     .filter((b) => b.status === "reading")
     .slice(0, 6);
 
-  let shownDay = day;
   const ownHealth = data.health[day];
   const coreDay = hasCoreHealth(ownHealth) ? day : latestHealthDay(data, 7);
-  if (coreDay) shownDay = coreDay;
   const health = coreDay ? data.health[coreDay] : undefined;
 
   const latest = data.activities[0];
   const habitRows = habitsForDay(data, day);
-  const rate = rateOfDay(data, pending, day);
   const streakDays = streak(data, pending);
 
   async function removeHabit(h: Habit) {
@@ -175,10 +168,6 @@ export function TodayView() {
   return (
     <>
       <div className="head">
-        <div className="date">
-          {fmtCNWeek(day)}
-          {rate !== null && ` · 完成 ${done}/${total}`}
-        </div>
         <h2>今日</h2>
       </div>
 
@@ -196,25 +185,7 @@ export function TodayView() {
         <div className="today-main">
           <div className="gtitle">
             <span>今日状态</span>
-        {health && shownDay !== day && (
-          <span className="num" style={{ marginLeft: "auto" }}>
-            {fmtCN(shownDay)} 的数据
-          </span>
-        )}
-        {!health && (
-          <span className="num" style={{ marginLeft: "auto" }}>
-            还没有数据 ·{" "}
-            <Link href="/me" style={{ color: "var(--blue)" }}>
-              去连接
-            </Link>
-          </span>
-        )}
-        {health?.source && (
-          <span className="num" style={{ marginLeft: 8, color: "var(--text-3)" }}>
-            {sourceLabel(health.source)}
-          </span>
-        )}
-      </div>
+          </div>
 
       <div className="health-grid">
         {CELLS.map((c) => {

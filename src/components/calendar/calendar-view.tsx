@@ -7,7 +7,6 @@ import { useActions } from "@/lib/actions";
 import { usePending } from "@/lib/pending";
 import {
   activitiesForDay,
-  doneCount,
   habitsForDay,
   isDone,
   rateOfDay,
@@ -110,7 +109,6 @@ export function CalendarView() {
     return (
       <>
         <div className="head">
-          <div className="date">正在加载…</div>
           <h2>日历</h2>
         </div>
         <div className="skeleton" style={{ height: 330 }} />
@@ -134,19 +132,8 @@ export function CalendarView() {
 
   const y = view.getFullYear();
   const m = view.getMonth();
-  const monthDays: string[] = [];
-  const dim = new Date(y, m + 1, 0).getDate();
-  for (let d = 1; d <= dim; d++) monthDays.push(dayKey(new Date(y, m, d)));
-
-  const fullDays = monthDays.filter((d) => rateOfDay(data, pending, d) === 1).length;
-  const anyDays = monthDays.filter((d) => {
-    const r = rateOfDay(data, pending, d);
-    return r !== null && r > 0;
-  }).length;
-  const monthActs = monthDays.reduce((n, d) => n + activitiesForDay(data, d).length, 0);
 
   const dayHabits = habitsForDay(data, selDay);
-  const done = doneCount(data, pending, selDay);
   const acts = activitiesForDay(data, selDay);
   const health = data.health[selDay];
   const sd = parseDay(selDay);
@@ -157,10 +144,6 @@ export function CalendarView() {
   return (
     <>
       <div className="head">
-        <div className="date">
-          本月完成 {fullDays} 天 · 有记录 {anyDays} 天
-          {monthActs ? ` · 运动 ${monthActs} 次` : ""}
-        </div>
         <h2>日历</h2>
       </div>
 
@@ -259,9 +242,6 @@ export function CalendarView() {
         <span>
           {sd.getMonth() + 1}月{sd.getDate()}日 周{WK[sd.getDay()]}
         </span>
-        <span className="num" style={{ marginLeft: "auto" }}>
-          {dayHabits.length ? `完成 ${done}/${dayHabits.length}` : "这一天没有打卡项"}
-        </span>
       </div>
 
       {dayHabits.length > 0 && (
@@ -331,7 +311,7 @@ export function CalendarView() {
       )}
 
       <div className="gtitle" style={{ justifyContent: "space-between" }}>
-        <span>运动记录 · {acts.length} 条</span>
+        <span>运动记录</span>
         <Link href="/me" style={{ color: "var(--blue)", fontSize: 13 }}>
           同步
         </Link>

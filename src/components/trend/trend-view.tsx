@@ -40,7 +40,6 @@ export function TrendView() {
     return (
       <>
         <div className="head">
-          <div className="date">正在加载…</div>
           <h2>趋势</h2>
         </div>
         <div className="skeleton" style={{ height: 96, marginBottom: 10 }} />
@@ -165,9 +164,6 @@ export function TrendView() {
   return (
     <>
       <div className="head">
-        <div className="date">
-          近 {range} 天 · {healthDays} 天有身体数据
-        </div>
         <h2>趋势</h2>
       </div>
 

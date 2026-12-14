@@ -97,7 +97,6 @@ export function LoginForm() {
         <Icon name="home" size={28} strokeWidth={2.1} />
       </div>
       <h1>生活记录</h1>
-      <p>每日打卡、阅读、学习与身体数据。数据存在你自己的 Supabase 里，按账号隔离。</p>
 
       {step === "email" ? (
         <form onSubmit={sendCode}>

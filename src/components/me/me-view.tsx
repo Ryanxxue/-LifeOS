@@ -117,7 +117,6 @@ export function MeView() {
     return (
       <>
         <div className="head">
-          <div className="date">正在加载…</div>
           <h2>我的</h2>
         </div>
         <div className="skeleton" style={{ height: 90, marginBottom: 10 }} />
@@ -265,23 +264,10 @@ export function MeView() {
   const sinceExport = lastExport
     ? Math.floor((Date.now() - new Date(lastExport).getTime()) / 86400000)
     : null;
-  const latestSync =
-    [garmin?.lastSyncAt, coros?.lastSyncAt]
-      .filter((x): x is string => Boolean(x))
-      .sort()
-      .at(-1) || null;
-  const connectedSources = [
-    garmin?.connected ? "Garmin" : "",
-    coros?.connected ? "COROS" : "",
-  ].filter(Boolean);
 
   return (
     <>
       <div className="head">
-        <div className="date">
-          {connectedSources.length ? `${connectedSources.join(" + ")} 已连接` : "数据源未连接"}
-          {latestSync ? ` · 上次同步 ${fmtClock(latestSync)}` : ""}
-        </div>
         <h2>我的</h2>
       </div>
 
@@ -332,11 +318,6 @@ export function MeView() {
       <div className="card" style={{ padding: "14px 16px" }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
           <span style={{ fontSize: 15, fontWeight: 500 }}>近 7 天身体数据 {have}/7 天</span>
-          {have < 7 && (
-            <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--orange)" }}>
-              缺 {7 - have} 天
-            </span>
-          )}
         </div>
         <div className="bar" style={{ margin: "10px 0 12px" }}>
           <i style={{ width: `${Math.round((have / 7) * 100)}%` }} />

@@ -5,7 +5,6 @@ import { useLifeData } from "@/lib/use-life";
 import { useActions } from "@/lib/actions";
 import {
   activeBooks,
-  activeNotes,
   activePlans,
   bookNotes,
   logsThisWeek,
@@ -53,7 +52,6 @@ export function LibraryView() {
     return (
       <>
         <div className="head">
-          <div className="date">正在加载…</div>
           <h2>阅读与学习</h2>
         </div>
         <div className="skeleton" style={{ height: 40, width: 160, marginBottom: 16 }} />
@@ -95,9 +93,6 @@ export function LibraryView() {
   return (
     <>
       <div className="head">
-        <div className="date">
-          共 {books.length} 本 · {activeNotes(data).length} 条划线 · {plans.length} 个计划
-        </div>
         <h2>阅读与学习</h2>
       </div>
 
@@ -201,7 +196,7 @@ export function LibraryView() {
       ) : (
         <>
           <div className="sec-head" style={{ marginTop: 0 }}>
-            <div className="sec-t">学习计划 · {plans.length} 个</div>
+            <div className="sec-t">学习计划</div>
             <button style={{ color: "var(--blue)", fontSize: 14 }} onClick={() => setPlanOpen(true)}>
               新建
             </button>
