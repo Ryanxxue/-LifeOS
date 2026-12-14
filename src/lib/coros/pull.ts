@@ -22,6 +22,7 @@ export async function pullCoros(
   ownerId: string,
   days = 7,
   endDay?: string,
+  signal?: AbortSignal,
 ): Promise<CorosPullResult> {
   const base = corosBase();
   let { token, secret } = await getFreshCorosToken(admin, ownerId, {
@@ -29,7 +30,7 @@ export async function pullCoros(
   });
 
   try {
-    return { result: await syncCoros(base, token, days, endDay), secret };
+    return { result: await syncCoros(base, token, days, endDay, signal), secret };
   } catch (e) {
     if (!isCorosAuthError(e)) throw e;
 
@@ -42,6 +43,6 @@ export async function pullCoros(
       token = refreshed.token;
       secret = refreshed.secret;
     }
-    return { result: await syncCoros(base, token, days, endDay), secret };
+    return { result: await syncCoros(base, token, days, endDay, signal), secret };
   }
 }

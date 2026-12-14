@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/types";
 import { decryptSecret, encryptSecret } from "@/lib/crypto";
+import { anySignal } from "@/lib/abort";
 
 export const GARMIN_BASE_COM = "https://personal.connectapi.garmin.com";
 export const GARMIN_BASE_CN = "https://personal.connectapi.garmin.cn";
@@ -142,6 +143,7 @@ export function parseGarminToken(text: string): { token: string; expiresAt: numb
 export async function exchangeGarminToken(
   apiKey: string,
   baseUrl: string,
+  signal?: AbortSignal,
 ): Promise<{ token: string; expiresAt: number }> {
   const res = await fetch(`${baseUrl.replace(/\/$/, "")}${GARMIN_TOKEN_PATH}`, {
     method: "POST",
@@ -150,7 +152,7 @@ export async function exchangeGarminToken(
       Accept: "text/plain, application/json",
     },
     cache: "no-store",
-    signal: AbortSignal.timeout(20_000),
+    signal: anySignal([AbortSignal.timeout(20_000), signal]),
   });
   const text = await res.text();
   if (res.status === 401 || res.status === 403) {
@@ -170,7 +172,7 @@ export async function getGarminToken(
   admin: Admin,
   ownerId: string,
   secret: GarminSecret,
-  opts: { force?: boolean } = {},
+  opts: { force?: boolean; signal?: AbortSignal } = {},
 ): Promise<{ token: string; secret: GarminSecret }> {
   const now = Date.now();
   if (
@@ -182,7 +184,11 @@ export async function getGarminToken(
     return { token: secret.access_token, secret };
   }
 
-  const { token, expiresAt } = await exchangeGarminToken(secret.api_key, secret.base_url);
+  const { token, expiresAt } = await exchangeGarminToken(
+    secret.api_key,
+    secret.base_url,
+    opts.signal,
+  );
   const next: GarminSecret = {
     ...secret,
     access_token: token,

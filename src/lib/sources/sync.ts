@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database, HealthDay, Json } from "@/lib/types";
+import type { Database, Json } from "@/lib/types";
+import { anySignal } from "@/lib/abort";
 import type { ActivityRow } from "@/lib/coros/parse";
 import type { GarminActivityRow } from "@/lib/garmin/parse";
 import { todayInTimeZone } from "@/lib/date";
@@ -24,12 +25,14 @@ import {
   type HealthSourceRow,
   type MergedHealthRow,
 } from "./merge";
+import { writeHealthRows } from "./health-write";
 
 type Admin = SupabaseClient<Database>;
 
 const LOCK_KEY = "sync_lock";
 const LOCK_STALE_MS = 120_000;
 const SOURCE_TIMEOUT_MS = 40_000;
+const SYNC_COOLDOWN_MS = 8_000;
 
 export class NoSourceError extends Error {
   constructor() {
@@ -42,6 +45,13 @@ export class SyncBusyError extends Error {
   constructor() {
     super("正在同步中，请稍后再试");
     this.name = "SyncBusyError";
+  }
+}
+
+export class SyncCooldownError extends Error {
+  constructor() {
+    super("刚同步过，请稍后再试");
+    this.name = "SyncCooldownError";
   }
 }
 
@@ -99,6 +109,19 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   });
 }
 
+/** 单源超时：既 abort 底层 fetch，也保留 race 作为兜底。 */
+function sourceGate(outer: AbortSignal | undefined, ms: number, label: string) {
+  const controller = new AbortController();
+  const timer = setTimeout(
+    () => controller.abort(new Error(`${label}超时（${Math.round(ms / 1000)} 秒）`)),
+    ms,
+  );
+  return {
+    signal: anySignal([outer, controller.signal]),
+    cleanup: () => clearTimeout(timer),
+  };
+}
+
 /** 用 app_kv 做每用户同步锁；函数崩溃留下的锁 2 分钟后可接管。 */
 async function acquireLock(admin: Admin, ownerId: string): Promise<string | null> {
   const id = randomUUID();
@@ -150,44 +173,16 @@ async function releaseLock(admin: Admin, ownerId: string, id: string) {
 
 async function writeHealth(admin: Admin, ownerId: string, rows: MergedHealthRow[]) {
   if (!rows.length) return { written: 0, errors: [] as string[] };
-
-  const existing = new Map<string, HealthDay>();
-  const { data, error } = await admin
-    .from("health_daily")
-    .select("*")
-    .eq("owner_id", ownerId)
-    .in(
-      "day",
-      rows.map((r) => r.day),
-    );
-  if (error) return { written: 0, errors: [error.message] };
-  for (const row of data ?? []) existing.set(row.day, row);
-
-  const errors: string[] = [];
-  let written = 0;
-  for (const item of rows) {
-    const old = existing.get(item.day);
-    const { error: writeError } = await admin.from("health_daily").upsert(
-      {
-        owner_id: ownerId,
-        day: item.day,
-        sleep_total: item.row.sleep_total ?? old?.sleep_total ?? null,
-        sleep_deep: item.row.sleep_deep ?? old?.sleep_deep ?? null,
-        sleep_rem: item.row.sleep_rem ?? old?.sleep_rem ?? null,
-        sleep_light: item.row.sleep_light ?? old?.sleep_light ?? null,
-        hrv: item.row.hrv ?? old?.hrv ?? null,
-        resting_hr: item.row.resting_hr ?? old?.resting_hr ?? null,
-        stress: item.row.stress ?? old?.stress ?? null,
-        training_load: item.row.training_load ?? old?.training_load ?? null,
-        steps: item.row.steps ?? old?.steps ?? null,
-        source: item.source,
-      },
-      { onConflict: "owner_id,day" },
-    );
-    if (writeError) errors.push(`${item.day}：${writeError.message}`);
-    else written++;
-  }
-  return { written, errors };
+  const result = await writeHealthRows(
+    admin,
+    ownerId,
+    rows.map((row) => ({
+      day: row.day,
+      source: row.source,
+      values: row.row,
+    })),
+  );
+  return { written: result.written, errors: result.errors };
 }
 
 async function runSync(
@@ -195,6 +190,7 @@ async function runSync(
   ownerId: string,
   days: number,
   endDay?: string,
+  signal?: AbortSignal,
 ): Promise<SourceSyncResult> {
   const garminDays = Math.max(1, Math.min(366, Math.floor(days) || 7));
   const corosDays = Math.max(1, Math.min(14, Math.floor(days) || 7));
@@ -206,6 +202,14 @@ async function runSync(
     readCorosSecret(admin, ownerId),
   ]);
   if (!garminSecret && !corosSecret) throw new NoSourceError();
+
+  const lastSync = Math.max(
+    garminSecret?.last_sync ? Date.parse(garminSecret.last_sync) : 0,
+    corosSecret?.last_sync ? Date.parse(corosSecret.last_sync) : 0,
+  );
+  if (Number.isFinite(lastSync) && Date.now() - lastSync < SYNC_COOLDOWN_MS) {
+    throw new SyncCooldownError();
+  }
 
   const at = new Date().toISOString();
 
@@ -224,9 +228,10 @@ async function runSync(
         auth: false,
       };
     }
+    const gate = sourceGate(signal, SOURCE_TIMEOUT_MS, "Garmin 同步");
     try {
       const pulled = await withTimeout(
-        pullGarmin(admin, ownerId, garminSecret, garminDays, day),
+        pullGarmin(admin, ownerId, garminSecret, garminDays, day, gate.signal),
         SOURCE_TIMEOUT_MS,
         "Garmin 同步",
       );
@@ -256,6 +261,8 @@ async function runSync(
         activities: [],
         auth: isGarminAuthError(e),
       };
+    } finally {
+      gate.cleanup();
     }
   })();
 
@@ -275,9 +282,10 @@ async function runSync(
         auth: false,
       };
     }
+    const gate = sourceGate(signal, SOURCE_TIMEOUT_MS, "COROS 同步");
     try {
       const pulled = await withTimeout(
-        pullCoros(admin, ownerId, corosDays, day),
+        pullCoros(admin, ownerId, corosDays, day, gate.signal),
         SOURCE_TIMEOUT_MS,
         "COROS 同步",
       );
@@ -309,6 +317,8 @@ async function runSync(
         activities: [],
         auth: isCorosAuthError(e),
       };
+    } finally {
+      gate.cleanup();
     }
   })();
 
@@ -441,11 +451,12 @@ export async function pullAndStoreSources(
   ownerId: string,
   days = 7,
   endDay?: string,
+  opts: { signal?: AbortSignal } = {},
 ): Promise<SourceSyncResult> {
   const lockId = await acquireLock(admin, ownerId);
   if (!lockId) throw new SyncBusyError();
   try {
-    return await runSync(admin, ownerId, days, endDay);
+    return await runSync(admin, ownerId, days, endDay, opts.signal);
   } finally {
     await releaseLock(admin, ownerId, lockId);
   }

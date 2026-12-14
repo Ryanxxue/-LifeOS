@@ -1,19 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { Database, HealthDay, Json } from "@/lib/types";
+import type { Database, Json } from "@/lib/types";
 import {
   asHealthTokenData,
   bearerToken,
   hashHealthToken,
   healthTokenId,
+  HEALTH_FIELDS,
   isDayString,
   parseHealthPayload,
   tokenHashMatches,
   type HealthField,
-  type HealthInputRow,
   type HealthTokenData,
 } from "@/lib/health-api";
+import { writeHealthRows } from "@/lib/sources/health-write";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -94,10 +95,6 @@ async function touch(admin: Admin, ownerId: string, data: HealthTokenData) {
   }
 }
 
-function pick(field: HealthField, row: HealthInputRow, existing?: HealthDay) {
-  return row[field] ?? existing?.[field] ?? null;
-}
-
 export async function POST(req: NextRequest) {
   const token = bearerToken(req);
   if (!token) return fail("缺少 Bearer 令牌", 401);
@@ -128,59 +125,30 @@ export async function POST(req: NextRequest) {
     const owner = await resolveOwner(admin, token);
     if (!owner) return fail("令牌无效或已撤销", 401);
 
-    // 先读出已有的天，未提交的字段沿用原值，避免部分同步把其他字段清空
-    const existing = new Map<string, HealthDay>();
-    const days = parsed.rows.map((r) => r.day);
-    for (let i = 0; i < days.length; i += 100) {
-      const chunk = days.slice(i, i + 100);
-      const { data, error } = await admin
-        .from("health_daily")
-        .select("*")
-        .eq("owner_id", owner.ownerId)
-        .in("day", chunk);
-      if (error) return fail(error.message, 502);
-      for (const row of data ?? []) existing.set(row.day, row);
-    }
-
-    const merged = parsed.rows.map((row) => {
-      const old = existing.get(row.day);
-      return {
-        owner_id: owner.ownerId,
-        day: row.day,
-        sleep_total: pick("sleep_total", row, old),
-        sleep_deep: pick("sleep_deep", row, old),
-        sleep_rem: pick("sleep_rem", row, old),
-        sleep_light: pick("sleep_light", row, old),
-        hrv: pick("hrv", row, old),
-        resting_hr: pick("resting_hr", row, old),
-        stress: pick("stress", row, old),
-        training_load: pick("training_load", row, old),
-        steps: pick("steps", row, old),
-        source: parsed.source || old?.source || "api",
-      };
+    // 统一走 writeHealthRows：保留旧字段，并遵守 manual > Garmin > COROS > 外部 API 的来源优先级
+    const source = parsed.source || "api";
+    const writeRows = parsed.rows.map((row) => {
+      const values: Partial<Record<HealthField, number>> = {};
+      for (const field of HEALTH_FIELDS) {
+        if (row[field] !== undefined) values[field] = row[field]!;
+      }
+      return { day: row.day, source, values };
     });
 
-    let written = 0;
-    for (let i = 0; i < merged.length; i += 200) {
-      const chunk = merged.slice(i, i + 200);
-      const { error } = await admin
-        .from("health_daily")
-        .upsert(chunk, { onConflict: "owner_id,day" });
-      if (error) {
-        return fail(error.message, 502, {
-          written,
-          errors: parsed.errors,
-          errorCount: parsed.errorCount,
-        });
-      }
-      written += chunk.length;
+    const write = await writeHealthRows(admin, owner.ownerId, writeRows);
+    if (write.errors.length) {
+      return fail(write.errors[0], 502, {
+        written: write.written,
+        errors: parsed.errors,
+        errorCount: parsed.errorCount,
+      });
     }
 
     await touch(admin, owner.ownerId, owner.data);
 
     return json({
       ok: true,
-      written,
+      written: write.written,
       skipped: parsed.errorCount,
       errors: parsed.errors,
       errorCount: parsed.errorCount,

@@ -172,6 +172,20 @@ export function GarminSheet({
                 取消
               </button>
             )}
+            <div style={{ textAlign: "center", marginTop: 12 }}>
+              <a
+                href={
+                  region === "cn"
+                    ? "https://connect.garmin.cn/app/settings/personalApiToken"
+                    : "https://connect.garmin.com/app/settings/personalApiToken"
+                }
+                target="_blank"
+                rel="noreferrer"
+                style={{ color: "var(--blue)", fontSize: "var(--fs-caption)" }}
+              >
+                获取 Garmin Key
+              </a>
+            </div>
           </div>
         </>
       ) : (

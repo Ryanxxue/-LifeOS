@@ -28,6 +28,7 @@ export async function syncCoros(
   token: string,
   days = 7,
   endDay?: string,
+  signal?: AbortSignal,
 ): Promise<CorosSyncResult> {
   const n = Math.max(1, Math.min(14, days));
   const debug: string[] = [];
@@ -37,7 +38,7 @@ export async function syncCoros(
   const healthMap: Record<string, HealthPatch> = {};
   const activities: ActivityRow[] = [];
 
-  const session = new McpSession(base, token);
+  const session = new McpSession(base, token, signal);
   await session.init();
   const tools = await session.listTools();
   if (!tools.length) throw new Error("没有获取到可用的数据接口");

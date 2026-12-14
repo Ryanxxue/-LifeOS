@@ -43,6 +43,7 @@ async function fetchActivities(
   token: string,
   from: string,
   to: string,
+  signal?: AbortSignal,
 ): Promise<unknown[]> {
   const out: unknown[] = [];
   for (let page = 0; page < 5; page++) {
@@ -51,6 +52,7 @@ async function fetchActivities(
       token,
       "/activitylist-service/activities/search/activities",
       { start: page * 100, limit: 100, startDate: from, endDate: to },
+      signal,
     );
     const rows = asArray(value);
     out.push(...rows);
@@ -66,10 +68,11 @@ async function fetchRange(
   to: string,
   max: number,
   path: (w: { from: string; to: string }) => string,
+  signal?: AbortSignal,
 ): Promise<{ values: unknown[]; errors: string[] }> {
   const chunks = windows(from, to, max);
   const results = await Promise.allSettled(
-    chunks.map((w) => garminGet(baseUrl, token, path(w))),
+    chunks.map((w) => garminGet(baseUrl, token, path(w), undefined, signal)),
   );
   const values: unknown[] = [];
   const errors: string[] = [];
@@ -111,6 +114,7 @@ export async function syncGarmin(
   token: string,
   days = 7,
   endDay?: string,
+  signal?: AbortSignal,
 ): Promise<GarminSyncResult> {
   const n = Math.max(1, Math.min(366, Math.floor(days) || 7));
   const to =
@@ -123,7 +127,7 @@ export async function syncGarmin(
     garminGet(baseUrl, token, "/usersummary-service/v2/dailysummaries", {
       startDate: from,
       endDate: to,
-    }),
+    }, signal),
     fetchRange(
       baseUrl,
       token,
@@ -131,9 +135,10 @@ export async function syncGarmin(
       to,
       31,
       (w) => `/sleep-service/sleep/dailySleepSummariesByDate?startDate=${w.from}&endDate=${w.to}`,
+      signal,
     ),
-    fetchRange(baseUrl, token, from, to, 31, (w) => `/hrv-service/hrv/daily/${w.from}/${w.to}`),
-    withTimeout(fetchActivities(baseUrl, token, from, to), 15_000, "Garmin 运动"),
+    fetchRange(baseUrl, token, from, to, 31, (w) => `/hrv-service/hrv/daily/${w.from}/${w.to}`, signal),
+    withTimeout(fetchActivities(baseUrl, token, from, to, signal), 15_000, "Garmin 运动"),
   ]);
 
   const settled = [

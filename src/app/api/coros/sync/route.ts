@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jsonError, requireUser } from "@/lib/api";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { NoSourceError, SyncBusyError, pullAndStoreSources } from "@/lib/sources/sync";
+import { NoSourceError, SyncBusyError, SyncCooldownError, pullAndStoreSources } from "@/lib/sources/sync";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -28,7 +28,9 @@ export async function POST(req: NextRequest) {
   } catch {}
 
   try {
-    const result = await pullAndStoreSources(createAdminClient(), user.id, days, day);
+    const result = await pullAndStoreSources(createAdminClient(), user.id, days, day, {
+      signal: req.signal,
+    });
     const warnings =
       result.sources.coros.warnings.length +
       result.sources.garmin.issues.length +
@@ -47,6 +49,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(payload, { status: result.ok ? 200 : 502 });
   } catch (e) {
     if (e instanceof SyncBusyError) return jsonError(e.message, 409);
+    if (e instanceof SyncCooldownError) return jsonError(e.message, 429);
     if (e instanceof NoSourceError) return jsonError(e.message, 400);
     return jsonError(e instanceof Error ? e.message : String(e), 502);
   }

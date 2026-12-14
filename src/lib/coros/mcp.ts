@@ -1,5 +1,7 @@
 /** COROS 官方 MCP 客户端（服务端专用）。 */
 
+import { anySignal } from "@/lib/abort";
+
 export class McpError extends Error {
   constructor(
     message: string,
@@ -30,6 +32,7 @@ async function post(
   token: string,
   payload: Record<string, unknown>,
   sessionId: string | null,
+  signal?: AbortSignal,
 ): Promise<{ json: Record<string, unknown>; sessionId: string | null }> {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -43,7 +46,7 @@ async function post(
     headers,
     body: JSON.stringify(payload),
     cache: "no-store",
-    signal: AbortSignal.timeout(25_000),
+    signal: anySignal([AbortSignal.timeout(25_000), signal]),
   });
   const sid =
     res.headers.get("mcp-session-id") || res.headers.get("Mcp-Session-Id") || null;
@@ -79,6 +82,7 @@ export class McpSession {
   constructor(
     private base: string,
     private token: string,
+    private signal?: AbortSignal,
   ) {}
 
   async init(): Promise<void> {
@@ -96,6 +100,7 @@ export class McpSession {
         },
       },
       null,
+      this.signal,
     );
     this.sessionId = sessionId;
     if (json.error) {
@@ -108,6 +113,7 @@ export class McpSession {
         this.token,
         { jsonrpc: "2.0", method: "notifications/initialized" },
         this.sessionId,
+        this.signal,
       );
     } catch {
       // 通知失败不致命
@@ -120,6 +126,7 @@ export class McpSession {
       this.token,
       { jsonrpc: "2.0", id: reqId++, method: "tools/list", params: {} },
       this.sessionId,
+      this.signal,
     );
     if (json.error) {
       const err = json.error as { message?: string };
@@ -140,6 +147,7 @@ export class McpSession {
         params: { name, arguments: args },
       },
       this.sessionId,
+      this.signal,
     );
     if (json.error) {
       const err = json.error as { message?: string };

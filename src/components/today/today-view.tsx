@@ -18,7 +18,7 @@ import {
   sportIcon,
   sportName,
 } from "@/lib/metrics";
-import { duration, fmtCN, today } from "@/lib/date";
+import { duration, fmtCN, fmtClock, today } from "@/lib/date";
 import { coverOf, tint } from "@/lib/cover";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useConfirm } from "@/components/ui/confirm";
@@ -144,6 +144,14 @@ export function TodayView() {
   const ownHealth = data.health[day];
   const coreDay = hasCoreHealth(ownHealth) ? day : latestHealthDay(data, 7);
   const health = coreDay ? data.health[coreDay] : undefined;
+  const lastRun = (data.kv["sources_last_run"] || data.kv["coros_last_run"]) as
+    | { at?: string; ok?: boolean; partial?: boolean }
+    | undefined;
+  const syncText = !lastRun?.at
+    ? "未同步"
+    : lastRun.ok === false || lastRun.partial
+      ? "同步异常"
+      : fmtClock(lastRun.at);
 
   const latest = data.activities[0];
   const habitRows = habitsForDay(data, day);
@@ -185,6 +193,13 @@ export function TodayView() {
         <div className="today-main">
           <div className="gtitle">
             <span>今日状态</span>
+            <span
+              className="num"
+              style={{ marginLeft: "auto" }}
+              title={lastRun?.at ? fmtClock(lastRun.at) : "还没有同步记录"}
+            >
+              {syncText}
+            </span>
           </div>
 
       <div className="health-grid">

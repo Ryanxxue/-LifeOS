@@ -6,6 +6,7 @@ import {
   mergeHealthSources,
   sourceLabel,
 } from "./merge";
+import { sourceRank } from "./health-write";
 
 describe("mergeHealthSources", () => {
   it("同一天 Garmin 优先，COROS 只补缺失字段", () => {
@@ -136,5 +137,14 @@ describe("sourceLabel", () => {
     expect(sourceLabel("coros")).toBe("COROS");
     expect(sourceLabel("garmin+coros")).toBe("Garmin + COROS");
     expect(sourceLabel("apple-health")).toBe("apple-health");
+  });
+});
+
+describe("sourceRank", () => {
+  it("手动 > Garmin > COROS > 外部 API", () => {
+    expect(sourceRank("manual")).toBeGreaterThan(sourceRank("garmin"));
+    expect(sourceRank("garmin")).toBeGreaterThan(sourceRank("coros"));
+    expect(sourceRank("coros")).toBeGreaterThan(sourceRank("apple-health"));
+    expect(sourceRank("manual")).toBeGreaterThan(sourceRank("garmin+coros"));
   });
 });

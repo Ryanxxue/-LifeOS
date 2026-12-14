@@ -264,6 +264,16 @@ export function MeView() {
   const sinceExport = lastExport
     ? Math.floor((Date.now() - new Date(lastExport).getTime()) / 86400000)
     : null;
+  const latestSync =
+    [garmin?.lastSyncAt, coros?.lastSyncAt]
+      .filter((x): x is string => Boolean(x))
+      .sort()
+      .at(-1) || null;
+  const syncStatus = latestSync
+    ? `上次 ${fmtClock(latestSync)}`
+    : garmin?.lastError || coros?.lastError
+      ? "同步异常"
+      : "未同步";
 
   return (
     <>
@@ -329,7 +339,12 @@ export function MeView() {
         )}
       </div>
 
-      <div className="gtitle">数据源</div>
+      <div className="gtitle">
+        <span>数据源</span>
+        <span className="num" style={{ marginLeft: "auto" }}>
+          {syncStatus}
+        </span>
+      </div>
       <div className="card">
         {(garmin?.connected || coros?.connected) && (
           <>

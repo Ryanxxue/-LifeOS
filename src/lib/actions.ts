@@ -30,6 +30,12 @@ export function useActions() {
   const { user, qc, patch, invalidate } = useLifeCache();
   const supabase = createClient();
 
+  /** 缓存存在就局部更新，避免每次写操作都全量重拉。 */
+  function updateCache(fn: (d: LifeData) => LifeData) {
+    if (qc.getQueryData<LifeData>(lifeKey(user.id))) patch(fn);
+    else void invalidate();
+  }
+
   async function toggleCheckin(habitId: number, day: string) {
     const data = qc.getQueryData<LifeData>(lifeKey(user.id));
     const has = data?.checkins.some((c) => c.habit_id === habitId && c.day === day) ?? false;
@@ -100,40 +106,58 @@ export function useActions() {
     color?: string;
     target?: string;
   }) {
-    const data = qc.getQueryData<LifeData>(lifeKey(user.id));
+    const cached = qc.getQueryData<LifeData>(lifeKey(user.id));
     const order =
-      (data?.habits.reduce((m, h) => Math.max(m, h.sort_order), 0) ?? 0) + 1;
-    const { error } = await supabase
+      (cached?.habits.reduce((m, h) => Math.max(m, h.sort_order), 0) ?? 0) + 1;
+    const { data, error } = await supabase
       .from("habits")
       .insert({ ...payload, owner_id: user.id, sort_order: order })
       .select()
       .single();
     if (error) throw error;
-    await invalidate();
+    updateCache((d) => ({ ...d, habits: [...d.habits, data] }));
   }
 
   async function updateHabit(id: number, payload: Partial<HabitPayload>) {
-    const { error } = await supabase.from("habits").update(payload).eq("id", id);
+    const { data, error } = await supabase
+      .from("habits")
+      .update(payload)
+      .eq("id", id)
+      .select()
+      .single();
     if (error) throw error;
-    await invalidate();
+    updateCache((d) => ({
+      ...d,
+      habits: d.habits.map((h) => (h.id === id ? data : h)),
+    }));
   }
 
   async function archiveHabit(id: number) {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("habits")
       .update({ archived: true, archived_at: new Date().toISOString() })
-      .eq("id", id);
+      .eq("id", id)
+      .select()
+      .single();
     if (error) throw error;
-    await invalidate();
+    updateCache((d) => ({
+      ...d,
+      habits: d.habits.map((h) => (h.id === id ? data : h)),
+    }));
   }
 
   async function restoreHabit(id: number) {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("habits")
       .update({ archived: false, archived_at: null })
-      .eq("id", id);
+      .eq("id", id)
+      .select()
+      .single();
     if (error) throw error;
-    await invalidate();
+    updateCache((d) => ({
+      ...d,
+      habits: d.habits.map((h) => (h.id === id ? data : h)),
+    }));
   }
 
   async function addBook(payload: {
@@ -158,38 +182,59 @@ export function useActions() {
       .select()
       .single();
     if (error) throw error;
-    await invalidate();
+    updateCache((d) => ({ ...d, books: [...d.books, data as Book] }));
     return data as Book;
   }
 
   async function updateBook(id: number, payload: Partial<Book>) {
-    const { error } = await supabase.from("books").update(payload).eq("id", id);
+    const { data, error } = await supabase
+      .from("books")
+      .update(payload)
+      .eq("id", id)
+      .select()
+      .single();
     if (error) throw error;
-    await invalidate();
+    updateCache((d) => ({
+      ...d,
+      books: d.books.map((b) => (b.id === id ? data as Book : b)),
+    }));
   }
 
   async function softDeleteBook(id: number) {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("books")
       .update({ deleted_at: new Date().toISOString() })
-      .eq("id", id);
+      .eq("id", id)
+      .select()
+      .single();
     if (error) throw error;
-    await invalidate();
+    updateCache((d) => ({
+      ...d,
+      books: d.books.map((b) => (b.id === id ? data as Book : b)),
+    }));
   }
 
   async function restoreBook(id: number) {
-    const { error } = await supabase.from("books").update({ deleted_at: null }).eq("id", id);
+    const { data, error } = await supabase
+      .from("books")
+      .update({ deleted_at: null })
+      .eq("id", id)
+      .select()
+      .single();
     if (error) throw error;
-    await invalidate();
+    updateCache((d) => ({
+      ...d,
+      books: d.books.map((b) => (b.id === id ? data as Book : b)),
+    }));
   }
 
   async function addNotes(
     bookId: number,
     items: { chapter?: string | null; content: string; page?: number | null }[],
   ) {
-    const data = qc.getQueryData<LifeData>(lifeKey(user.id));
+    const cached = qc.getQueryData<LifeData>(lifeKey(user.id));
     const existing = new Set(
-      (data?.notes ?? [])
+      (cached?.notes ?? [])
         .filter((n) => n.book_id === bookId && !n.deleted_at)
         .map((n) => n.content.trim()),
     );
@@ -209,25 +254,38 @@ export function useActions() {
         page: n.page ?? null,
       }));
     if (!rows.length) return 0;
-    const { error } = await supabase.from("notes").insert(rows);
+    const { data, error } = await supabase.from("notes").insert(rows).select();
     if (error) throw error;
-    await invalidate();
+    updateCache((d) => ({ ...d, notes: [...d.notes, ...(data as Note[])] }));
     return rows.length;
   }
 
   async function deleteNote(id: number) {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("notes")
       .update({ deleted_at: new Date().toISOString() })
-      .eq("id", id);
+      .eq("id", id)
+      .select()
+      .single();
     if (error) throw error;
-    await invalidate();
+    updateCache((d) => ({
+      ...d,
+      notes: d.notes.map((n) => (n.id === id ? data as Note : n)),
+    }));
   }
 
   async function restoreNote(id: number) {
-    const { error } = await supabase.from("notes").update({ deleted_at: null }).eq("id", id);
+    const { data, error } = await supabase
+      .from("notes")
+      .update({ deleted_at: null })
+      .eq("id", id)
+      .select()
+      .single();
     if (error) throw error;
-    await invalidate();
+    updateCache((d) => ({
+      ...d,
+      notes: d.notes.map((n) => (n.id === id ? data as Note : n)),
+    }));
   }
 
   async function addStudyPlan(payload: {
@@ -235,29 +293,44 @@ export function useActions() {
     target_per_week?: number;
     total_weeks?: number | null;
   }) {
-    const data = qc.getQueryData<LifeData>(lifeKey(user.id));
+    const cached = qc.getQueryData<LifeData>(lifeKey(user.id));
     const order =
-      (data?.plans.reduce((m, p) => Math.max(m, p.sort_order), 0) ?? 0) + 1;
-    const { error } = await supabase
+      (cached?.plans.reduce((m, p) => Math.max(m, p.sort_order), 0) ?? 0) + 1;
+    const { data, error } = await supabase
       .from("study_plans")
-      .insert({ ...payload, owner_id: user.id, sort_order: order });
+      .insert({ ...payload, owner_id: user.id, sort_order: order })
+      .select()
+      .single();
     if (error) throw error;
-    await invalidate();
+    updateCache((d) => ({ ...d, plans: [...d.plans, data as StudyPlan] }));
   }
 
   async function softDeletePlan(id: number) {
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("study_plans")
       .update({ deleted_at: new Date().toISOString() })
-      .eq("id", id);
+      .eq("id", id)
+      .select()
+      .single();
     if (error) throw error;
-    await invalidate();
+    updateCache((d) => ({
+      ...d,
+      plans: d.plans.map((p) => (p.id === id ? data as StudyPlan : p)),
+    }));
   }
 
   async function restorePlan(id: number) {
-    const { error } = await supabase.from("study_plans").update({ deleted_at: null }).eq("id", id);
+    const { data, error } = await supabase
+      .from("study_plans")
+      .update({ deleted_at: null })
+      .eq("id", id)
+      .select()
+      .single();
     if (error) throw error;
-    await invalidate();
+    updateCache((d) => ({
+      ...d,
+      plans: d.plans.map((p) => (p.id === id ? data as StudyPlan : p)),
+    }));
   }
 
   async function toggleStudyLog(planId: number, day: string) {
@@ -270,33 +343,55 @@ export function useActions() {
         .eq("plan_id", planId)
         .eq("day", day);
       if (error) throw error;
+      updateCache((d) => ({
+        ...d,
+        logs: d.logs.filter((l) => !(l.plan_id === planId && l.day === day)),
+      }));
     } else {
-      const { error } = await supabase
+      const { data: row, error } = await supabase
         .from("study_logs")
-        .insert({ plan_id: planId, day, owner_id: user.id });
-      if (error && !isDupError(error)) throw error;
+        .insert({ plan_id: planId, day, owner_id: user.id })
+        .select()
+        .single();
+      if (error) {
+        if (!isDupError(error)) throw error;
+        await invalidate();
+        return;
+      }
+      updateCache((d) => ({ ...d, logs: [...d.logs, row] }));
     }
-    await invalidate();
   }
 
   async function upsertHealth(day: string, patchRow: Partial<HealthDay>) {
-    const { error } = await supabase
-      .from("health_daily")
-      .upsert({ owner_id: user.id, day, ...patchRow }, { onConflict: "owner_id,day" });
-    if (error) throw error;
-    await invalidate();
+    const r = await fetch("/api/health/manual", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ day, patch: patchRow }),
+    });
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || "保存失败");
+    const row = j.row as HealthDay | null;
+    if (row) {
+      updateCache((d) => ({ ...d, health: { ...d.health, [day]: row } }));
+    }
   }
 
   async function upsertActivities(rows: (Partial<Activity> & { external_id: string; day: string })[]) {
     if (!rows.length) return 0;
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("activities")
       .upsert(
         rows.map((r) => ({ owner_id: user.id, ...r })),
         { onConflict: "owner_id,external_id" },
-      );
+      )
+      .select();
     if (error) throw error;
-    await invalidate();
+    const saved = (data ?? []) as Activity[];
+    updateCache((d) => {
+      const byId = new Map(d.activities.map((a) => [a.external_id, a]));
+      for (const row of saved) byId.set(row.external_id, row);
+      return { ...d, activities: Array.from(byId.values()) };
+    });
     return rows.length;
   }
 
@@ -305,7 +400,7 @@ export function useActions() {
       .from("app_kv")
       .upsert({ owner_id: user.id, k, v, updated_at: new Date().toISOString() }, { onConflict: "owner_id,k" });
     if (error) throw error;
-    await invalidate();
+    updateCache((d) => ({ ...d, kv: { ...d.kv, [k]: v } }));
   }
 
   async function getKv<T = Json>(k: string): Promise<T | null> {

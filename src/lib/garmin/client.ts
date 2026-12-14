@@ -1,4 +1,5 @@
 import { GarminAuthError } from "./auth";
+import { anySignal } from "@/lib/abort";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -8,6 +9,7 @@ export async function garminGet(
   token: string,
   path: string,
   query: Record<string, string | number | undefined> = {},
+  signal?: AbortSignal,
 ): Promise<unknown> {
   const url = new URL(`${baseUrl.replace(/\/$/, "")}${path}`);
   for (const [k, v] of Object.entries(query)) {
@@ -20,9 +22,10 @@ export async function garminGet(
       res = await fetch(url, {
         headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
         cache: "no-store",
-        signal: AbortSignal.timeout(12_000),
+        signal: anySignal([AbortSignal.timeout(12_000), signal]),
       });
     } catch (e) {
+      if (signal?.aborted) throw e;
       throw new Error(
         `连接 Garmin 失败：${e instanceof Error ? e.message : String(e)}`,
       );

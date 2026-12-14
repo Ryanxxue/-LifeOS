@@ -184,10 +184,11 @@ npm test           # vitest：日期/统计/微信读书/COROS 解析
 每次「同步全部数据源」会**同时**请求 Garmin 与 COROS，按天合并：
 
 - 同一天同一字段：Garmin 有有效值就用 Garmin，否则用 COROS（Garmin 优先级更高）。
+- 来源优先级固定为 `manual > Garmin > COROS > 外部 API`；低优先级只能补空字段，不能覆盖高优先级已有值。
 - Garmin 的 0 步数、异常短睡眠、0 HRV 等会被视为「没测到」，不会覆盖 COROS 的有效值。
 - `source` 记录实际用到的源：`garmin`、`coros` 或 `garmin+coros`，今日/日历会显示来源。
 - 两个源都失败才整体报错；单个源失败或超时不会清空另一个源的数据。
-- 同时同步会加锁，第二个请求返回 409；单个源最多等 40 秒，避免 Vercel 60 秒超时。
+- 同时同步会加锁，第二个请求返回 409；8 秒内重复同步返回 429；单个源最多等 40 秒并真正 abort 底层请求。
 - 同步日期由前端传入本地 `today`，不再依赖 Vercel 的 UTC 日期。
 - Garmin 提供睡眠（总/深/REM/浅）、HRV、静息心率、压力、步数；训练负荷目前由 COROS 补。
 - 运动记录两边都会写；同一天、同一类、时长接近的视为同一场，写入时跳过重复的 COROS，读取时再按 Garmin 优先去重，**不会物理删除**旧记录。
@@ -257,7 +258,9 @@ curl -X POST https://lifeos-sandy-eight.vercel.app/api/health/sync \
 
 返回 `{ ok, written, skipped, errors }`。单次最多 1000 天，请求体上限 1 MB；`source` 不传时沿用原值。令牌只在生成时显示一次，服务端只存 SHA-256 哈希（`integration_secrets`，provider `health_api`），可随时在「我的」撤销。
 
-> 同时连接 Garmin / COROS 时，设备同步会按 `Garmin > COROS > 外部 API` 覆盖同一天同字段；外部 API 适合补设备没有的数据。
+> 同时连接 Garmin / COROS 时，设备同步会按 `manual > Garmin > COROS > 外部 API` 覆盖同一天同字段；外部 API 适合补设备没有的数据。
+
+登录态下的客户端健康写入走 `POST /api/health/manual`，和外部 API、设备同步共用 `writeHealthRows`，来源记为 `manual`，设备同步不会反向覆盖。
 
 ---
 

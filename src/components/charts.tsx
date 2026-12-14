@@ -165,15 +165,67 @@ export function LineChart({
     setHover(Math.round(ratio * (days.length - 1)));
   };
 
+  const moveHover = (delta: number) => {
+    if (!days.length) return;
+    setHover((prev) => {
+      const base = prev ?? days.length - 1;
+      return Math.max(0, Math.min(days.length - 1, base + delta));
+    });
+  };
+
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!days.length) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+      e.preventDefault();
+      moveHover(1);
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+      e.preventDefault();
+      moveHover(-1);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      setHover(0);
+    } else if (e.key === "End") {
+      e.preventDefault();
+      setHover(days.length - 1);
+    } else if (e.key === "Escape") {
+      setHover(null);
+    }
+  };
+
+  const spokenIndex = hover ?? (days.length ? days.length - 1 : null);
+  const spokenDay = spokenIndex !== null ? days[spokenIndex] : null;
+  const spoken = spokenDay
+    ? `${spokenDay.slice(5).replace("-", "/")} ` +
+      series
+        .map((s) => {
+          const v = s.get(spokenDay);
+          return v === null || !isFinite(v)
+            ? `${s.label} 无数据`
+            : `${s.label} ${(s.fmt || ((n: number) => String(Math.round(n))))(v)}`;
+        })
+        .join("，")
+    : "暂无数据";
+
+  const tableDays = days.slice(-10);
+
   return (
-    <div
-      style={{ position: "relative", touchAction: "pan-y" }}
-      onPointerDown={pointFromEvent}
-      onPointerMove={pointFromEvent}
-      onPointerLeave={() => setHover(null)}
-      onPointerCancel={() => setHover(null)}
-    >
-      <svg
+    <>
+      <div
+        style={{ position: "relative", touchAction: "pan-y" }}
+        tabIndex={0}
+        role="group"
+        aria-label={`${series.map((s) => s.label).join("、")} 趋势图，可用左右方向键查看数值`}
+        onFocus={() => setHover((prev) => prev ?? (days.length ? days.length - 1 : null))}
+        onKeyDown={onKeyDown}
+        onPointerDown={pointFromEvent}
+        onPointerMove={pointFromEvent}
+        onPointerLeave={() => setHover(null)}
+        onPointerCancel={() => setHover(null)}
+      >
+        <span className="sr-only" aria-live="polite">
+          {spoken}
+        </span>
+        <svg
         width="100%"
         style={{ width: "100%", height: "auto", display: "block" }}
         viewBox={`0 0 ${W} ${H}`}
@@ -301,6 +353,40 @@ export function LineChart({
           ))}
         </div>
       )}
-    </div>
+      </div>
+
+      <details className="chart-data">
+        <summary>数据</summary>
+        <div className="chart-table-wrap">
+          <table className="chart-table">
+            <thead>
+              <tr>
+                <th>日期</th>
+                {series.map((s) => (
+                  <th key={s.label}>{s.label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {tableDays.map((day) => (
+                <tr key={day}>
+                  <td>{day.slice(5).replace("-", "/")}</td>
+                  {series.map((s) => {
+                    const v = s.get(day);
+                    return (
+                      <td key={s.label}>
+                        {v === null || !isFinite(v)
+                          ? "—"
+                          : (s.fmt || ((n: number) => String(Math.round(n))))(v)}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </>
   );
 }
