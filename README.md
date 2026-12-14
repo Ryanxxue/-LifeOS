@@ -1,6 +1,6 @@
 # LifeOS · 生活记录
 
-一个单用户的个人生活面板：每日打卡、阅读与划线、学习计划、COROS 身体数据，以及趋势与相关性分析。
+一个单用户的个人生活面板：每日打卡、阅读与划线、学习计划、Garmin / COROS 身体数据，以及趋势分析。
 
 **当前线上：** <https://lifeos-sandy-eight.vercel.app> · Supabase 项目 `dppnrjalrccwjzzfjlcl`（ap-northeast-2）· 登录方式为邮箱魔法链接（免费项目默认模板）。
 
@@ -16,7 +16,7 @@
 | 日历 | 月历完成度热力（4 级）、有运动标记、点选某天查看打卡/身体数据/运动记录、回到今天 |
 | 阅读与学习 | 三列书架（在读/读完筛选）、封面渐变、书籍详情、进度滑杆、划线增删、粘贴划线导入、学习计划周目标与「记一次」 |
 | 趋势 | 30/60/90 天切换、完成率/睡眠/HRV 均值与上期对比、sparkline、折线图、HRV×静息心率双线 |
-| 我的 | 账号信息、数据健康、COROS 连接/同步/诊断、健康数据 API、微信读书 Key、外观（深色/玻璃）、JSON 备份导出导入、最近删除恢复、打卡项管理、退出登录 |
+| 我的 | 账号信息、数据健康、Garmin / COROS 连接与联合同步、健康数据 API、微信读书 Key、外观（深色/玻璃）、JSON 备份导出导入、最近删除恢复、打卡项管理、退出登录 |
 
 其他：邮箱验证码登录、行级安全（RLS）、软删除、离线打卡队列（联网自动重放）、本机快照（后端不可达时只读展示）、PWA manifest。
 
@@ -28,13 +28,15 @@
 - **Supabase**：Postgres + Auth（邮箱 OTP）+ RLS
 - **TanStack Query**：缓存、乐观更新、失败回滚
 - **Tailwind CSS v4** + 一套自定义设计 token（暗色默认、iOS 风格）
-- **Vercel** 部署；COROS / 微信读书通过 Route Handler 在服务端代理
+- **Vercel** 部署；Garmin / COROS / 微信读书通过 Route Handler 在服务端代理
 
 ```
 src/
   app/
     (app)/                 登录后的五个页面（共享 AppShell）
     api/coros/*            COROS OAuth + MCP 同步（服务端）
+    api/garmin/*           Garmin Personal API Key + 状态
+    api/health/pull        同时拉 Garmin + COROS，Garmin 优先合并
     api/weread/*           微信读书网关代理（绕开 CORS）
     login/                 邮箱验证码登录
     auth/callback/         魔法链接兜底
@@ -164,7 +166,7 @@ npm test           # vitest：日期/统计/微信读书/COROS 解析
 | `study_logs` | 学习打卡 | unique(owner, plan, day) |
 | `app_kv` | 同步诊断等非敏感 KV | unique(owner, k) |
 
-另有 `integration_secrets`：**开启 RLS 但不建任何策略**，只有 service_role 能访问，用来存 COROS token 与微信读书 Key。浏览器拿不到，导出备份也不包含。
+另有 `integration_secrets`：**开启 RLS 但不建任何策略**，只有 service_role 能访问，用来存 COROS token、Garmin Personal API Key 与微信读书 Key。浏览器拿不到，导出备份也不包含。
 
 几条实现约定：
 
@@ -175,14 +177,38 @@ npm test           # vitest：日期/统计/微信读书/COROS 解析
 
 ---
 
-## 五、COROS 接入（可选）
+## 五、Garmin / COROS 接入（可选）
+
+### 5.1 双源合并规则
+
+每次「同步全部数据源」会**同时**请求 Garmin 与 COROS，按天合并：
+
+- 同一天同一字段：Garmin 有值就用 Garmin，否则用 COROS（Garmin 优先级更高）。
+- `source` 记录实际用到的源：`garmin`、`coros` 或 `garmin+coros`。
+- 两个源都失败才整体报错；单个源失败不会清空另一个源的数据。
+- Garmin 提供睡眠（总/深/REM/浅）、HRV、静息心率、压力、步数；训练负荷目前由 COROS 补。
+- 运动记录两边都会写；同一天、同一类、时长接近的视为同一场，保留 Garmin 那条，COROS 的跳过；之前由 COROS 写入的重复记录会清理。
+
+`POST /api/coros/sync` 保留兼容，但现在也会同时拉两个源；新代码用 `POST /api/health/pull`。
+
+### 5.2 Garmin（Personal API）
+
+1. Garmin Connect 网页版 → 设置 → Personal API 生成只读 Key（30 天到 1 年有效）。
+2. 「我的 → 数据源 → Garmin Connect」填 Key，选国际版 `.com` 或中国版 `.cn`；保存前会真实换取一次令牌，Key 无效不会写库。
+3. Key 存在 `integration_secrets`（provider `garmin`），浏览器读不到；服务端用它换 24 小时 Bearer token，过期自动重换。
+4. 每次同步拉四个只读接口：日常汇总（步数/静息心率/压力）、睡眠汇总、HRV 汇总、运动记录，映射到 `health_daily` / `activities`。
+5. Key 失效时「我的」会显示错误，到 Garmin 重新生成并填写即可。
+
+Personal API 是 Garmin 官方只读接口，不需要 Garmin 密码；区域选错会换不到令牌。
+
+### 5.3 COROS（OAuth + MCP）
 
 原版在浏览器里做 OAuth + PKCE + MCP，令牌存在 `app_kv`（用户可读）。新版改成服务端流程：
 
-1. 点「我的 → COROS」→ `/api/coros/connect`
+1. 点「我的 → 数据源 → COROS」→ `/api/coros/connect`
 2. 服务端用动态客户端注册拿到 `client_id`，生成 PKCE verifier/challenge，写进 10 分钟有效的 httpOnly cookie，302 到 COROS 授权页
 3. 回调 `/api/coros/callback` 校验 state → 换取 token → 写 `integration_secrets`（service_role）
-4. 「同步身体数据」调用 `/api/coros/sync`：服务端续期 token → 初始化 MCP → 只调用 `query*` 只读工具 → 解析文本/JSON → upsert 到 `health_daily` / `activities`
+4. 「同步全部数据源」会同时拉 COROS：服务端续期 token → 初始化 MCP → 只调用 `query*` 只读工具 → 解析文本/JSON
 
 同步只调用白名单里的 7 个只读接口：
 
@@ -191,7 +217,7 @@ queryDailyHealthData / querySleepOverview / querySleepHrv / queryRestingHeartRat
 / queryStressLevel / queryTrainingLoadAssessment / querySportRecords
 ```
 
-`create / update / upload / schedule` 之类会改 COROS 数据的工具**不会被调用**。解析失败的字段不会硬写，而是记进 `app_kv.coros_last_run`，在「同步诊断」里能看到原始返回样本与原因。
+`create / update / upload / schedule` 之类会改 COROS 数据的工具**不会被调用**。解析失败的字段不会硬写，而是记进 `app_kv.sources_last_run`，在「同步诊断」里能看到原因。
 
 需要额外配置（一般不用改）：
 
@@ -202,7 +228,7 @@ NEXT_PUBLIC_COROS_CLIENT_NAME=生活记录面板
 
 > COROS 官方接口与返回格式可能变化。解析器对「纯文本报告」和「结构化 JSON」都做了兼容，并在越界/单位不明时跳过该字段。
 
-### 5.1 对外健康数据接口
+### 5.4 对外健康数据接口
 
 在「我的 → 健康数据 API」生成一次令牌，之后可以从 iOS 快捷指令、脚本或其他设备直接同步 `health_daily`：
 
@@ -254,12 +280,12 @@ curl -X POST https://lifeos-sandy-eight.vercel.app/api/health/sync \
 | 前端 | 原生 JS，18 万字符 `app.js` | Next.js + TS + 组件化 |
 | 构建 | `build.py` 把 5 个 JS 内联成单文件 | 标准 Next 构建，静态资源正常加载 |
 | 数据库 | `owner_id text default auth.uid()` | `uuid` 外键到 `auth.users` |
-| 令牌 | COROS token 存 `app_kv`（前端可读） | `integration_secrets` + service_role，浏览器不可读 |
+| 令牌 | COROS token 存 `app_kv`（前端可读） | `integration_secrets` + service_role，浏览器不可读；Garmin Key 也只存服务端 |
 | 微信读书 | 受 CORS 限制，只能粘贴 | Vercel Route Handler 代理，可一键同步书架 |
 | 离线 | SW 缓存 + 离线打卡 | 离线打卡队列 + 本机快照；**暂未加 Service Worker** |
 | 会话 | 额外镜像到 400 天 cookie 抗 iOS 回收 | 使用 Supabase 官方 cookie 会话（`@supabase/ssr`） |
 
-**暂未实现**：Service Worker（因此断网后重新打开页面不能保证有壳）、原生 App 外壳、COROS 自动定时同步（Vercel Cron 可以后加，目前手动同步）。
+**暂未实现**：Service Worker（因此断网后重新打开页面不能保证有壳）、原生 App 外壳、Garmin / COROS 自动定时同步（Vercel Cron 可以后加，目前手动同步）。
 
 ---
 
@@ -268,7 +294,8 @@ curl -X POST https://lifeos-sandy-eight.vercel.app/api/health/sync \
 - 前端所有校验都不是安全边界；真正的隔离是 RLS `owner_id = auth.uid()`。
 - anon key 可以公开，前提是 RLS 正确；不要关闭 RLS。
 - service_role key 只放 Vercel 环境变量，绝不进 `NEXT_PUBLIC_*`、不进仓库。
-- `/api/coros/*`、`/api/weread/*` 都会先校验登录 session；写入时 `owner_id` 只取自 session，不信任请求体。
+- `/api/coros/*`、`/api/weread/*`、`/api/garmin/*` 都会先校验登录 session；写入时 `owner_id` 只取自 session，不信任请求体。
+- Garmin Personal API Key 只存 `integration_secrets`（provider `garmin`），换取 24 小时令牌；Key 不回传浏览器。
 - `/api/health/sync` 用独立的 Bearer 令牌（只存 SHA-256 哈希）；`owner_id` 由令牌反查，不接受请求体指定。令牌可在「我的 → 健康数据 API」撤销。
 - 建议在 Supabase 里开启邮箱确认，并在 Auth → Rate Limits 里收紧 OTP 频率。
 
@@ -284,6 +311,7 @@ curl -X POST https://lifeos-sandy-eight.vercel.app/api/health/sync \
 | 登录后一直跳回 `/login` | Supabase Site URL / Redirect URL 与访问域名不一致；或 cookie 被浏览器拦截 |
 | 「数据没有加载出来」 | RLS 未执行、anon key 错、网络不可达 |
 | COROS 连接 403 / access_denied | `NEXT_PUBLIC_APP_URL` 与授权回调域名不一致，或 COROS 应用注册的 redirect_uri 对不上 |
+| Garmin 提示「Key 被拒绝」 | Key 过期/删除了，或账号区域选错（国际版 `.com` / 中国版 `.cn`）；到 Garmin Connect → Personal API 重新生成 |
 | 同步提示缺少 `SUPABASE_SERVICE_ROLE_KEY` | Vercel 环境变量没配（本地是 `.env.local`） |
 | 微信读书 Key 保存失败 | Key 无效 / 网关限流；错误信息会原样显示 |
 

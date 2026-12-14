@@ -28,7 +28,7 @@ export function SetupNotice() {
       </div>
 
       <p className="note">
-        详细步骤（含 Vercel 部署、COROS / 微信读书接入）见项目根目录 README.md。
+        详细步骤（含 Vercel 部署、Garmin / COROS / 微信读书接入）见项目根目录 README.md。
       </p>
     </div>
   );

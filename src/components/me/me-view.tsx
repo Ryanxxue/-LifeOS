@@ -20,12 +20,13 @@ import {
   type BackupFile,
 } from "@/lib/backup";
 import { Icon } from "@/components/ui/icon";
-import type { CorosStatus, WereadStatus } from "@/lib/types";
+import type { CorosStatus, GarminStatus, WereadStatus } from "@/lib/types";
 import { ImportSheet } from "@/components/library/import-sheet";
 import { WereadSheet } from "@/components/library/weread-sheet";
 import { TrashSheet } from "./trash-sheet";
 import { DiagnosticsSheet } from "./diagnostics-sheet";
 import { HealthApiSheet } from "./health-api-sheet";
+import { GarminSheet } from "./garmin-sheet";
 
 export function MeView() {
   const { data, isLoading, error, refetch } = useLifeData();
@@ -39,6 +40,7 @@ export function MeView() {
   const pwa = usePwa();
 
   const [coros, setCoros] = useState<CorosStatus | null>(null);
+  const [garmin, setGarmin] = useState<GarminStatus | null>(null);
   const [weread, setWeread] = useState<WereadStatus | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -46,6 +48,7 @@ export function MeView() {
   const [lastExport, setLastExport] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [wereadOpen, setWereadOpen] = useState(false);
+  const [garminOpen, setGarminOpen] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
   const [diagOpen, setDiagOpen] = useState(false);
   const [healthApiOpen, setHealthApiOpen] = useState(false);
@@ -63,6 +66,22 @@ export function MeView() {
         lastSyncAt: null,
         lastError: "状态读取失败",
         warnCount: 0,
+      });
+    }
+  }
+
+  async function loadGarmin() {
+    try {
+      const r = await fetch("/api/garmin/status", { cache: "no-store" });
+      setGarmin(await r.json());
+    } catch {
+      setGarmin({
+        configured: false,
+        connected: false,
+        hint: null,
+        region: "com",
+        lastSyncAt: null,
+        lastError: "状态读取失败",
       });
     }
   }
@@ -91,6 +110,7 @@ export function MeView() {
       setLastExport(localStorage.getItem("lifeos.last_export"));
     } catch {}
     loadCoros();
+    loadGarmin();
     loadWeread();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -141,25 +161,40 @@ export function MeView() {
         ? "浏览器菜单 → 添加到主屏幕"
         : "浏览器菜单 → 安装应用";
 
-  async function syncCoros() {
+  async function syncAll() {
     setSyncing(true);
     try {
-      const r = await fetch("/api/coros/sync", {
+      const r = await fetch("/api/health/pull", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ days: 7 }),
       });
       const j = await r.json();
       if (!r.ok || !j.ok) throw new Error(j.error || "同步失败");
+
+      const g = j.sources?.garmin;
+      const c = j.sources?.coros;
+      const bits: string[] = [];
+      if (g?.connected) bits.push(g.ok ? `Garmin ${g.days} 天` : "Garmin 失败");
+      if (c?.connected) bits.push(c.ok ? `COROS ${c.days} 天` : "COROS 失败");
+
       toast(
-        `已同步 ${j.days} 天身体数据、${j.activities} 条运动` +
-          (j.warnings ? ` · ${j.warnings} 处未识别` : ""),
+        `已写入 ${j.days} 天身体数据` +
+          (bits.length ? ` · ${bits.join(" / ")}` : "") +
+          (j.writeErrors?.length ? ` · ${j.writeErrors.length} 条写入失败` : ""),
       );
+
+      const sourceErrors = [
+        g?.connected && g.error ? `Garmin：${g.error}` : "",
+        c?.connected && c.error ? `COROS：${c.error}` : "",
+      ].filter(Boolean);
+      if (sourceErrors.length) toast(sourceErrors.join("；"), { ms: 7000 });
+
       await invalidate();
-      await loadCoros();
+      await Promise.all([loadCoros(), loadGarmin()]);
     } catch (e) {
       toast("同步失败：" + (e instanceof Error ? e.message : String(e)), { ms: 6500 });
-      await loadCoros();
+      await Promise.all([loadCoros(), loadGarmin()]);
     } finally {
       setSyncing(false);
     }
@@ -246,13 +281,22 @@ export function MeView() {
   const sinceExport = lastExport
     ? Math.floor((Date.now() - new Date(lastExport).getTime()) / 86400000)
     : null;
+  const latestSync =
+    [garmin?.lastSyncAt, coros?.lastSyncAt]
+      .filter((x): x is string => Boolean(x))
+      .sort()
+      .at(-1) || null;
+  const connectedSources = [
+    garmin?.connected ? "Garmin" : "",
+    coros?.connected ? "COROS" : "",
+  ].filter(Boolean);
 
   return (
     <>
       <div className="head">
         <div className="date">
-          {coros?.connected ? "COROS 已连接" : "COROS 未连接"}
-          {coros?.lastSyncAt ? ` · 上次同步 ${fmtClock(coros.lastSyncAt)}` : ""}
+          {connectedSources.length ? `${connectedSources.join(" + ")} 已连接` : "数据源未连接"}
+          {latestSync ? ` · 上次同步 ${fmtClock(latestSync)}` : ""}
         </div>
         <h2>我的</h2>
       </div>
@@ -316,8 +360,9 @@ export function MeView() {
           <i style={{ width: `${Math.round((have / 7) * 100)}%` }} />
         </div>
         {[
+          ["Garmin 连接", garmin?.connected ? "已连接" : garmin?.needsReconnect ? "需重新生成 Key" : "未连接"],
           ["COROS 连接", coros?.connected ? "已连接" : "未连接"],
-          ["上次同步", coros?.lastSyncAt ? fmtClock(coros.lastSyncAt) : "尚无记录"],
+          ["上次同步", latestSync ? fmtClock(latestSync) : "尚无记录"],
           ["近 7 天运动", `${acts7} 次`],
           ["最近删除可恢复", `${deletedCount} 项`],
           [
@@ -325,7 +370,8 @@ export function MeView() {
             pendingN > 0 ? `${pendingN} 条待同步` : data.offline ? "离线只读" : "正常",
           ],
           ["快照时间", snapshotAge(user.id) ? fmtClock(snapshotAge(user.id)) : "实时数据"],
-          ...(coros?.lastError ? [["上次错误", coros.lastError] as [string, string]] : []),
+          ...(garmin?.lastError ? [["Garmin 错误", garmin.lastError] as [string, string]] : []),
+          ...(coros?.lastError ? [["COROS 错误", coros.lastError] as [string, string]] : []),
         ].map(([k, v]) => (
           <div
             key={k}
@@ -350,32 +396,57 @@ export function MeView() {
         )}
       </div>
 
-      <div className="gtitle">数据连接</div>
+      <div className="gtitle">数据源</div>
       <div className="card">
+        {(garmin?.connected || coros?.connected) && (
+          <button className="rowbtn" onClick={syncAll} disabled={syncing}>
+            <div className="icbox" style={{ background: "var(--blue)" }}>
+              <Icon name="refresh" size={16} className={syncing ? "spin" : undefined} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <div className="rb-t">同步全部数据源</div>
+              <div className="rb-s">
+                {syncing
+                  ? "正在同时读取 Garmin 与 COROS，约 10–30 秒…"
+                  : `Garmin 优先，COROS 补齐 · ${syncNote}`}
+              </div>
+            </div>
+            <span className="dot" />
+          </button>
+        )}
+
+        <button className="rowbtn" onClick={() => setGarminOpen(true)}>
+          <div className="icbox" style={{ background: "var(--blue)" }}>
+            <span style={{ fontSize: 12, fontWeight: 700 }}>G</span>
+          </div>
+          <div style={{ flex: 1 }}>
+            <div className="rb-t">Garmin Connect</div>
+            <div className="rb-s">
+              {garmin?.connected
+                ? `已连接 · Key 尾号 ${garmin.hint || "****"}${
+                    garmin.lastSyncAt ? ` · 上次同步 ${fmtClock(garmin.lastSyncAt)}` : ""
+                  }`
+                : garmin?.needsReconnect
+                  ? "Key 已失效，点此重新生成"
+                  : "未连接，填写 Personal API Key"}
+            </div>
+          </div>
+          <div className={"dot" + (garmin?.connected ? "" : " off")} />
+        </button>
+
         {coros?.connected ? (
-          <>
-            <button className="rowbtn" onClick={syncCoros} disabled={syncing}>
-              <div className="icbox" style={{ background: "var(--blue)" }}>
-                <Icon name="refresh" size={16} className={syncing ? "spin" : undefined} />
+          <button className="rowbtn" onClick={disconnectCoros}>
+            <div className="icbox" style={{ background: "var(--orange)" }}>
+              <Icon name="run" size={17} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <div className="rb-t">COROS</div>
+              <div className="rb-s">
+                已连接 · 与 Garmin 合并，同一天 Garmin 优先（点击断开）
               </div>
-              <div style={{ flex: 1 }}>
-                <div className="rb-t">同步身体数据</div>
-                <div className="rb-s">
-                  {syncing ? "正在读取 COROS 接口，约 10–30 秒…" : syncNote}
-                </div>
-              </div>
-              <span className="dot" />
-            </button>
-            <button className="rowbtn" onClick={disconnectCoros}>
-              <div className="icbox" style={{ background: "var(--fill-2)", color: "var(--text-2)" }}>
-                <Icon name="x" size={15} />
-              </div>
-              <div style={{ flex: 1 }}>
-                <div className="rb-t">断开 COROS</div>
-                <div className="rb-s">已同步的数据会保留</div>
-              </div>
-            </button>
-          </>
+            </div>
+            <div className="dot" />
+          </button>
         ) : (
           <a className="rowbtn" href="/api/coros/connect">
             <div className="icbox" style={{ background: "var(--orange)" }}>
@@ -438,7 +509,7 @@ export function MeView() {
             <div className="rb-s">
               {coros?.warnCount
                 ? `上次同步有 ${coros.warnCount} 处字段未识别`
-                : "查看上次同步结果与原始返回"}
+                : "查看 Garmin / COROS 的同步结果与原始返回"}
             </div>
           </div>
           <Icon name="chev" size={15} className="chev" />
@@ -583,6 +654,11 @@ export function MeView() {
         onClose={() => setImportOpen(false)}
       />
       <WereadSheet open={wereadOpen} onClose={() => setWereadOpen(false)} />
+      <GarminSheet
+        open={garminOpen}
+        onClose={() => setGarminOpen(false)}
+        onChanged={loadGarmin}
+      />
       <TrashSheet open={trashOpen} onClose={() => setTrashOpen(false)} />
       <DiagnosticsSheet open={diagOpen} onClose={() => setDiagOpen(false)} />
       <HealthApiSheet open={healthApiOpen} onClose={() => setHealthApiOpen(false)} />

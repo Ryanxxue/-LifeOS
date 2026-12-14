@@ -319,6 +319,16 @@ export type CorosStatus = {
   busy?: boolean;
 };
 
+export type GarminStatus = {
+  configured: boolean;
+  connected: boolean;
+  needsReconnect?: boolean;
+  hint: string | null;
+  region: "com" | "cn";
+  lastSyncAt: string | null;
+  lastError: string | null;
+};
+
 export type WereadStatus = {
   hasKey: boolean;
   lastSyncAt: string | null;

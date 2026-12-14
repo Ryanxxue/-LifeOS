@@ -280,7 +280,7 @@ export function TrendView() {
       {healthDays === 0 && (
         <div className="card pad" style={{ marginTop: 16, color: "var(--text-2)", fontSize: 13.5 }}>
           <Icon name="info" size={16} style={{ display: "inline", verticalAlign: "-3px", marginRight: 6 }} />
-          还没有身体数据。到「我的 → 数据连接」连接 COROS，或在日历里手动补录后即可看到趋势。
+          还没有身体数据。到「我的 → 数据源」连接 Garmin 或 COROS，或在日历里手动补录后即可看到趋势。
         </div>
       )}
     </>
