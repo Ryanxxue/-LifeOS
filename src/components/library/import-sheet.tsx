@@ -142,9 +142,6 @@ export function ImportSheet({
               }}
             />
           </div>
-          <div className="sheet-note">
-            会自动识别书名、作者与章节；同一本书里重复的划线只保留一条。
-          </div>
           {err && (
             <div style={{ color: "var(--red)", fontSize: 13, padding: "0 18px 8px" }}>{err}</div>
           )}

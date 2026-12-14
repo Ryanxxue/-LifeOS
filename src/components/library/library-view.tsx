@@ -197,12 +197,6 @@ export function LibraryView() {
               })}
             </div>
           )}
-
-          {books.length > 0 && (
-            <div className="gfoot" style={{ marginTop: 12 }}>
-              点一行查看详情、改进度、加划线。
-            </div>
-          )}
         </>
       ) : (
         <>

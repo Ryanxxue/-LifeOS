@@ -130,10 +130,6 @@ export function WereadSheet({ open, onClose }: { open: boolean; onClose: () => v
               {busy ? "验证中…" : "验证并保存"}
             </button>
           </div>
-          <div className="sheet-note">
-            Key 只存在服务端（Supabase 的 integration_secrets，浏览器读不到）。
-            保存前会真实拉一次书架，Key 无效不会被写进库。
-          </div>
         </>
       ) : (
         <>
@@ -144,9 +140,6 @@ export function WereadSheet({ open, onClose }: { open: boolean; onClose: () => v
             <button className="btn block" onClick={removeKey}>
               移除 Key
             </button>
-          </div>
-          <div className="sheet-note">
-            服务端代拉书架，按 external_id / 书名合并：只更新进度和状态，不会覆盖你手动改过的数据。
           </div>
         </>
       )}

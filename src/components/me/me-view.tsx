@@ -154,14 +154,6 @@ export function MeView() {
     data.notes.filter((n) => n.deleted_at).length +
     data.plans.filter((p) => p.deleted_at).length;
   const pendingN = Object.keys(pending).length;
-  const syncNote = data.health[last7[last7.length - 1]] ? "今天已有数据" : "今天还没有数据";
-  const installHint = pwa.canInstall
-    ? "点一下即可全屏使用，和 App 一样"
-    : pwa.platform === "ios"
-      ? "Safari：分享 → 添加到主屏幕"
-      : pwa.platform === "android"
-        ? "浏览器菜单 → 添加到主屏幕"
-        : "浏览器菜单 → 安装应用";
 
   async function syncAll() {
     setSyncing(true);
@@ -324,7 +316,6 @@ export function MeView() {
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="rb-t" style={{ fontSize: 16 }}>{user.email || "已登录"}</div>
-            <div className="rb-s">{user.id.slice(0, 8)}…{user.id.slice(-4)}</div>
           </div>
         </div>
         <button
@@ -343,7 +334,6 @@ export function MeView() {
           </div>
           <div style={{ flex: 1 }}>
             <div className="rb-t">复制访问链接</div>
-            <div className="rb-s">在另一台设备打开，用同一个邮箱登录即可</div>
           </div>
           <Icon name="chev" size={15} className="chev" />
         </button>
@@ -422,9 +412,6 @@ export function MeView() {
                   { value: 90, label: "90 天" },
                 ]}
               />
-              {syncDays > 14 && coros?.connected && (
-                <span style={{ fontSize: 11.5, color: "var(--text-3)" }}>COROS 最多 14 天</span>
-              )}
             </div>
             <button className="rowbtn" onClick={syncAll} disabled={syncing}>
               <div className="icbox" style={{ background: "var(--blue)" }}>
@@ -432,11 +419,6 @@ export function MeView() {
               </div>
               <div style={{ flex: 1 }}>
                 <div className="rb-t">同步全部数据源</div>
-                <div className="rb-s">
-                  {syncing
-                    ? "正在同时读取 Garmin 与 COROS，约 10–30 秒…"
-                    : `${syncDays} 天 · Garmin 优先，COROS 补齐 · ${syncNote}`}
-                </div>
               </div>
               <span className="dot" />
             </button>
@@ -449,15 +431,11 @@ export function MeView() {
           </div>
           <div style={{ flex: 1 }}>
             <div className="rb-t">Garmin Connect</div>
-            <div className="rb-s">
-              {garmin?.connected
-                ? `已连接 · Key 尾号 ${garmin.hint || "****"}${
-                    garmin.lastSyncAt ? ` · 上次同步 ${fmtClock(garmin.lastSyncAt)}` : ""
-                  }`
-                : garmin?.needsReconnect
-                  ? "Key 已失效，点此重新生成"
-                  : "未连接，填写 Personal API Key"}
-            </div>
+            {!garmin?.connected && (
+              <div className="rb-s">
+                {garmin?.needsReconnect ? "Key 已失效，点此重新生成" : "未连接"}
+              </div>
+            )}
           </div>
           <div className={"dot" + (garmin?.connected ? "" : " off")} />
         </button>
@@ -469,9 +447,6 @@ export function MeView() {
             </div>
             <div style={{ flex: 1 }}>
               <div className="rb-t">COROS</div>
-              <div className="rb-s">
-                已连接 · 与 Garmin 合并，同一天 Garmin 优先（点击断开）
-              </div>
             </div>
             <div className="dot" />
           </button>
@@ -483,9 +458,7 @@ export function MeView() {
             <div style={{ flex: 1 }}>
               <div className="rb-t">COROS</div>
               <div className="rb-s">
-                {coros?.configured === false
-                  ? "服务端缺少 SUPABASE_SERVICE_ROLE_KEY"
-                  : "未连接，点此授权只读身体数据"}
+                {coros?.configured === false ? "服务端未配置" : "未连接"}
               </div>
             </div>
             <div className="dot off" />
@@ -498,10 +471,6 @@ export function MeView() {
           </div>
           <div style={{ flex: 1 }}>
             <div className="rb-t">微信读书 API</div>
-            <div className="rb-s">
-              {weread?.hasKey ? "已配置 Key" : "未配置 Key"}
-              {weread?.lastSyncAt ? ` · 上次同步 ${fmtClock(weread.lastSyncAt)}` : ""}
-            </div>
           </div>
           <div className={"dot" + (weread?.hasKey ? "" : " off")} />
         </button>
@@ -512,7 +481,6 @@ export function MeView() {
           </div>
           <div style={{ flex: 1 }}>
             <div className="rb-t">健康数据 API</div>
-            <div className="rb-s">用令牌从快捷指令或脚本写入睡眠、HRV、步数等</div>
           </div>
           <Icon name="chev" size={15} className="chev" />
         </button>
@@ -523,7 +491,6 @@ export function MeView() {
           </div>
           <div style={{ flex: 1 }}>
             <div className="rb-t">粘贴划线导入</div>
-            <div className="rb-s">手动补充单本书的划线笔记</div>
           </div>
           <Icon name="chev" size={15} className="chev" />
         </button>
@@ -534,11 +501,6 @@ export function MeView() {
           </div>
           <div style={{ flex: 1 }}>
             <div className="rb-t">同步诊断</div>
-            <div className="rb-s">
-              {coros?.warnCount
-                ? `上次同步有 ${coros.warnCount} 处字段未识别`
-                : "查看 Garmin / COROS 的同步结果与原始返回"}
-            </div>
           </div>
           <Icon name="chev" size={15} className="chev" />
         </button>
@@ -552,7 +514,6 @@ export function MeView() {
           </div>
           <div style={{ flex: 1 }}>
             <div className="rb-t">深色模式</div>
-            <div className="rb-s">关闭则使用浅色</div>
           </div>
           <button
             className={"sw" + (theme === "dark" ? " on" : "")}
@@ -568,7 +529,6 @@ export function MeView() {
           </div>
           <div style={{ flex: 1 }}>
             <div className="rb-t">液态玻璃</div>
-            <div className="rb-s">顶栏、底栏与卡片的半透明材质</div>
           </div>
           <button
             className={"sw" + (glass ? " on" : "")}
@@ -590,7 +550,6 @@ export function MeView() {
               </div>
               <div style={{ flex: 1 }}>
                 <div className="rb-t">添加到主屏幕</div>
-                <div className="rb-s">{installHint}</div>
               </div>
               <Icon name="chev" size={15} className="chev" />
             </button>
@@ -622,7 +581,6 @@ export function MeView() {
           </div>
           <div style={{ flex: 1 }}>
             <div className="rb-t">导出备份</div>
-            <div className="rb-s">全量 JSON，不含授权令牌与 API Key</div>
           </div>
           <Icon name="chev" size={15} className="chev" />
         </button>
@@ -632,7 +590,6 @@ export function MeView() {
           </div>
           <div style={{ flex: 1 }}>
             <div className="rb-t">导入恢复</div>
-            <div className="rb-s">合并缺失数据、恢复已删项，不覆盖现有内容</div>
           </div>
           <Icon name="chev" size={15} className="chev" />
         </button>
@@ -649,7 +606,7 @@ export function MeView() {
           </div>
           <div style={{ flex: 1 }}>
             <div className="rb-t">最近删除</div>
-            <div className="rb-s">{deletedCount ? `${deletedCount} 项可恢复` : "误删可在这里恢复"}</div>
+            {deletedCount > 0 && <div className="rb-s">{deletedCount} 项可恢复</div>}
           </div>
           <Icon name="chev" size={15} className="chev" />
         </button>
@@ -671,9 +628,6 @@ export function MeView() {
         >
           退出登录
         </button>
-      </div>
-      <div className="gfoot" style={{ textAlign: "center", marginTop: 12 }}>
-        LifeOS v1.0 · Next.js + Supabase
       </div>
 
       <ImportSheet

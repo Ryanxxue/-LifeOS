@@ -174,9 +174,6 @@ export function HealthApiSheet({ open, onClose }: { open: boolean; onClose: () =
                 复制
               </button>
             </div>
-            <div className="sheet-note" style={{ padding: "10px 2px 2px" }}>
-              关闭后无法再次查看，只能重新生成。请把它放进快捷指令或脚本的环境变量，不要发到公开仓库。
-            </div>
           </div>
         </>
       )}
@@ -195,17 +192,6 @@ export function HealthApiSheet({ open, onClose }: { open: boolean; onClose: () =
       <pre className="api-pre" style={{ margin: "0 14px" }}>
         {sample}
       </pre>
-      <div className="sheet-note" style={{ padding: "10px 18px 4px" }}>
-        <b>POST</b> 用 <code>Authorization: Bearer 令牌</code>。支持
-        sleep_total、sleep_deep、sleep_rem、sleep_light、hrv、resting_hr、stress、training_load、steps；
-        只传需要的字段，没传的字段保持库里原值。一天一条，按 day 覆盖。
-      </div>
-
-      <div className="gtitle">读取</div>
-      <div className="sheet-note" style={{ padding: "0 18px 4px" }}>
-        同一个地址 <b>GET</b> 可读回全部数据，支持{" "}
-        <code>?from=2026-01-01&amp;to=2026-12-31&amp;limit=2000</code>，最多 2000 天。
-      </div>
 
       <div style={{ padding: "12px 16px 4px", display: "flex", flexDirection: "column", gap: 10 }}>
         {status && !status.hasToken && (
@@ -235,11 +221,6 @@ export function HealthApiSheet({ open, onClose }: { open: boolean; onClose: () =
           {err}
         </div>
       )}
-
-      <div className="sheet-note">
-        令牌只存 SHA-256 哈希，服务端也看不到明文；备份和导出不包含它。
-        同时连接 Garmin / COROS 时，设备同步会按 Garmin &gt; COROS 的优先级覆盖同一天同字段。
-      </div>
     </Sheet>
   );
 }

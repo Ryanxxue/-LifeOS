@@ -205,12 +205,7 @@ export function LoginForm() {
         </form>
       )}
 
-      <p className="note">
-        第一次登录会自动创建账号。
-        <br />
-        Supabase 免费项目默认发送登录链接；配置自定义 SMTP 后，可在邮件模板里加{" "}
-        <code>{"{{ .Token }}"}</code> 改用 6 位验证码。
-      </p>
+      <p className="note">第一次登录会自动创建账号。</p>
     </div>
   );
 }

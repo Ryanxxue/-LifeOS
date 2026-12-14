@@ -76,10 +76,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
-        <div className="side-foot">
-          <div style={{ marginBottom: 4 }}>{user.email}</div>
-          <div>数据存在你的 Supabase，按账号隔离。</div>
-        </div>
       </aside>
 
       <div className="main">

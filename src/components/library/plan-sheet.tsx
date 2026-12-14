@@ -96,7 +96,6 @@ export function PlanSheet({
       {err && (
         <div style={{ color: "var(--red)", fontSize: 13, padding: "0 18px 8px" }}>{err}</div>
       )}
-      <div className="sheet-note">每天只能为同一个计划记一次，重复点击不会重复计数。</div>
     </Sheet>
   );
 }

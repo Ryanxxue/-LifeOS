@@ -97,7 +97,7 @@ const CELLS: {
 ];
 
 export function TodayView() {
-  const { data, isLoading, error, refetch, isFetching } = useLifeData();
+  const { data, isLoading, error, refetch } = useLifeData();
   const pending = usePending();
   const actions = useActions();
   const confirm = useConfirm();
@@ -588,16 +588,7 @@ export function TodayView() {
         </>
       )}
 
-      {activitiesForDay(data, day).length > 0 && (
-        <div className="gfoot">
-          今天有 {activitiesForDay(data, day).length} 条运动记录，见「日历」。
-        </div>
-      )}
         </aside>
-      </div>
-
-      <div className="gfoot" style={{ marginTop: 18, textAlign: "center" }}>
-        {isFetching ? "正在刷新…" : "下拉或切换页面会自动刷新"}
       </div>
 
       <HabitSheet

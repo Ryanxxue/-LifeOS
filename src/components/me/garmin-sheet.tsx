@@ -186,8 +186,6 @@ export function GarminSheet({
             )}
           </div>
           <div className="sheet-note">
-            到 Garmin Connect 网页版「设置 → Personal API」生成只读 Key：
-            <br />
             <a
               href={
                 region === "cn"
@@ -197,10 +195,8 @@ export function GarminSheet({
               target="_blank"
               rel="noreferrer"
             >
-              {region === "cn" ? "connect.garmin.cn" : "connect.garmin.com"} → personalApiToken
+              {region === "cn" ? "connect.garmin.cn" : "connect.garmin.com"} → Personal API Key
             </a>
-            <br />
-            Key 只存在服务端，浏览器读不到；和 COROS 同时拉取，同一天优先用 Garmin。
           </div>
         </>
       ) : (
@@ -212,10 +208,6 @@ export function GarminSheet({
             <button className="btn block" style={{ color: "var(--red)" }} onClick={remove}>
               断开 Garmin
             </button>
-          </div>
-          <div className="sheet-note">
-            Garmin 提供睡眠、深睡/REM/浅睡、HRV、静息心率、压力、步数；训练负荷由 COROS 补。
-            同步时会同时拉两个源，Garmin 有值的字段优先。
           </div>
         </>
       )}

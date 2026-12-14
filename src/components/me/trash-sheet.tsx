@@ -5,7 +5,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { useLifeData } from "@/lib/use-life";
 import { useActions } from "@/lib/actions";
 import { useToast } from "@/components/ui/toast";
-import { fmtCN, fmtClock } from "@/lib/date";
+import { fmtClock } from "@/lib/date";
 import { Icon } from "@/components/ui/icon";
 
 type Item = {
@@ -99,13 +99,6 @@ export function TrashSheet({ open, onClose }: { open: boolean; onClose: () => vo
           ))}
         </div>
       )}
-      <div className="sheet-note">
-        打卡项、书、划线、学习计划都只做软删除；恢复后历史统计会接上，不会出现断档。
-      </div>
-      <div className="gfoot" style={{ textAlign: "center" }}>
-        {items.length > 0 && `共 ${items.length} 项 · 按删除时间倒序`}
-        {items.length === 0 && data && `今天 ${fmtCN(new Date().toISOString().slice(0, 10))}`}
-      </div>
     </Sheet>
   );
 }

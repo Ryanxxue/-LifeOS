@@ -203,7 +203,6 @@ export function HabitSheet({
       {err && (
         <div style={{ color: "var(--red)", fontSize: 13, padding: "0 18px 10px" }}>{err}</div>
       )}
-      <div className="sheet-note">删除打卡项不会删掉历史打卡记录，完成率统计仍然准确。</div>
     </Sheet>
   );
 }

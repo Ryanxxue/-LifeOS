@@ -360,8 +360,6 @@ export function CalendarView() {
         <div className="card">
           <div className="empty sm">
             这一天没有运动记录
-            <br />
-            <span style={{ fontSize: 12 }}>连接 Garmin 或 COROS 后，运动会落到对应日期</span>
           </div>
         </div>
       )}

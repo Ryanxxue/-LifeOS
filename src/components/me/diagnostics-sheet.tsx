@@ -3,7 +3,6 @@
 import { Sheet } from "@/components/ui/sheet";
 import { useLifeData } from "@/lib/use-life";
 import { fmtClock } from "@/lib/date";
-import { Icon } from "@/components/ui/icon";
 
 interface Issue {
   tool: string;
@@ -181,11 +180,6 @@ export function DiagnosticsSheet({ open, onClose }: { open: boolean; onClose: ()
 
           <SourceCard name="Garmin" diag={sources.garmin} />
           <SourceCard name="COROS" diag={sources.coros} />
-
-          <div className="sheet-note">
-            <Icon name="info" size={13} style={{ display: "inline", verticalAlign: "-2px", marginRight: 4 }} />
-            两个源同时拉取，同一天同一字段 Garmin 优先、COROS 补齐。只读，不会修改设备或云端的数据。
-          </div>
         </>
       )}
     </Sheet>
