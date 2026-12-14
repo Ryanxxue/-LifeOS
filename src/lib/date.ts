@@ -13,6 +13,25 @@ export function today(): string {
   return dayKey(new Date());
 }
 
+/** 按指定时区取“今天”，用于服务端同步窗口；默认 Asia/Shanghai。 */
+export function todayInTimeZone(tz = process.env.APP_TIMEZONE || "Asia/Shanghai"): string {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date());
+    const get = (type: "year" | "month" | "day") =>
+      parts.find((p) => p.type === type)?.value || "";
+    const value = `${get("year")}-${get("month")}-${get("day")}`;
+    return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : today();
+  } catch {
+    return today();
+  }
+}
+
+/** 用用户/部署时区算「今天」，避免 Vercel UTC 把中国早上的同步算成昨天。 */
 export function parseDay(day: string): Date {
   const [y, m, d] = day.slice(0, 10).split("-").map(Number);
   return new Date(y, (m || 1) - 1, d || 1);

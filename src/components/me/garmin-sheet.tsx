@@ -103,6 +103,10 @@ export function GarminSheet({
   }
 
   const showForm = !status?.connected || editing;
+  const ageDays =
+    status?.connectedAt && Number.isFinite(Date.parse(status.connectedAt))
+      ? Math.floor((Date.now() - Date.parse(status.connectedAt)) / 86400000)
+      : null;
 
   return (
     <Sheet open={open} onClose={onClose} title="Garmin">
@@ -130,6 +134,11 @@ export function GarminSheet({
         {status?.lastError && (
           <div style={{ color: "var(--red)", fontSize: 12.5, padding: "0 16px 12px", lineHeight: 1.6 }}>
             {status.lastError}
+          </div>
+        )}
+        {ageDays !== null && ageDays >= 25 && (
+          <div style={{ color: "var(--orange)", fontSize: 12.5, padding: "0 16px 12px", lineHeight: 1.6 }}>
+            Key 已使用 {ageDays} 天。Garmin 生成时如果选了较短有效期，可能即将过期；失效后同步会提示重新生成。
           </div>
         )}
       </div>

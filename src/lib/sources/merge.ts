@@ -20,6 +20,37 @@ export interface MergedHealthRow {
   source: "garmin" | "coros" | "garmin+coros";
 }
 
+/** Garmin 的 0 / 异常小值通常是「没测到」，不能拿来覆盖 COROS 的有效值。 */
+export function garminFieldUsable(field: keyof HealthPatch, value: number): boolean {
+  switch (field) {
+    case "sleep_total":
+      return value >= 0.5 && value <= 24;
+    case "sleep_deep":
+    case "sleep_rem":
+    case "sleep_light":
+      return value >= 0.05 && value <= 24;
+    case "hrv":
+      return value > 0 && value <= 500;
+    case "resting_hr":
+      return value >= 20 && value <= 250;
+    case "stress":
+      return value >= 0 && value <= 100;
+    case "training_load":
+      return value >= 0;
+    case "steps":
+      return value > 0;
+    default:
+      return true;
+  }
+}
+
+export function sourceLabel(source: string | null | undefined): string {
+  if (source === "garmin") return "Garmin";
+  if (source === "coros") return "COROS";
+  if (source === "garmin+coros") return "Garmin + COROS";
+  return source || "";
+}
+
 /**
  * 同一天按字段合并：Garmin 有值优先，COROS 只补 Garmin 没有的字段。
  * source 记录实际用到了哪些源，避免把 COROS 补的字段标成 Garmin。
@@ -48,7 +79,7 @@ export function mergeHealthSources(
 
     for (const field of MERGE_FIELDS) {
       const g = both.garmin?.[field];
-      if (g !== undefined && g !== null) {
+      if (g !== undefined && g !== null && garminFieldUsable(field, g)) {
         row[field] = g;
         usedGarmin = true;
         continue;
@@ -95,4 +126,25 @@ export function isSameActivity(
   const db = b.duration_sec ?? null;
   if (da === null || db === null) return true;
   return Math.abs(da - db) <= Math.max(300, Math.min(da, db) * 0.1);
+}
+
+/**
+ * 读取时去重：Garmin 记录优先，隐藏与之重复的 COROS 记录。
+ * 不在写入时物理删除，避免误删；旧数据仍完整保留。
+ */
+export function dedupeActivities<
+  T extends {
+    external_id: string;
+    day: string;
+    type?: string | null;
+    duration_sec?: number | null;
+  },
+>(rows: T[]): T[] {
+  const garmin = rows.filter((r) => r.external_id.startsWith("garmin-"));
+  if (!garmin.length) return rows;
+  return rows.filter(
+    (r) =>
+      r.external_id.startsWith("garmin-") ||
+      !garmin.some((g) => isSameActivity(g, r)),
+  );
 }

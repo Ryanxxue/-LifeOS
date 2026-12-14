@@ -14,6 +14,7 @@ import type {
   StudyPlan,
 } from "./types";
 import { loadSnapshot, saveSnapshot } from "./snapshot";
+import { dedupeActivities } from "./sources/merge";
 
 type Client = SupabaseClient<Database>;
 type TableName = keyof Database["public"]["Tables"];
@@ -143,7 +144,7 @@ export async function fetchLifeData(
     habits,
     checkins,
     health,
-    activities,
+    activities: dedupeActivities(activities),
     books,
     notes,
     plans,

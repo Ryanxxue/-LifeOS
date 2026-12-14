@@ -25,6 +25,7 @@ import { coverOf, tint } from "@/lib/cover";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
+import { sourceLabel } from "@/lib/sources/merge";
 import type { Habit } from "@/lib/types";
 import { HabitSheet } from "./habit-sheet";
 
@@ -237,6 +238,11 @@ export function TodayView() {
             <Link href="/me" style={{ color: "var(--blue)" }}>
               去连接
             </Link>
+          </span>
+        )}
+        {health?.source && (
+          <span className="num" style={{ marginLeft: 8, color: "var(--text-3)" }}>
+            {sourceLabel(health.source)}
           </span>
         )}
       </div>

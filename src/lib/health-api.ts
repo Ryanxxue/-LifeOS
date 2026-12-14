@@ -151,9 +151,20 @@ export function parseHealthPayload(input: unknown, maxRows = 1000): ParsedHealth
 
 export const HEALTH_TOKEN_PREFIX = "lhk_";
 
-export function createHealthToken(): { token: string; hash: string; hint: string } {
-  const token = HEALTH_TOKEN_PREFIX + randomBytes(24).toString("base64url");
-  return { token, hash: hashHealthToken(token), hint: token.slice(-4) };
+export function createHealthToken(): {
+  token: string;
+  id: string;
+  hash: string;
+  hint: string;
+} {
+  const id = randomBytes(6).toString("hex");
+  const token = `${HEALTH_TOKEN_PREFIX}${id}_${randomBytes(24).toString("base64url")}`;
+  return { token, id, hash: hashHealthToken(token), hint: token.slice(-4) };
+}
+
+export function healthTokenId(token: string): string | null {
+  const m = /^lhk_([a-f0-9]{12})_/.exec(token);
+  return m ? m[1] : null;
 }
 
 export function hashHealthToken(token: string): string {
@@ -178,6 +189,7 @@ export function bearerToken(req: Request): string | null {
 }
 
 export interface HealthTokenData {
+  id?: string;
   hash: string;
   hint: string;
   created_at: string;
@@ -190,6 +202,7 @@ export function asHealthTokenData(value: Json | null | undefined): HealthTokenDa
   const v = value as Record<string, unknown>;
   if (typeof v.hash !== "string" || !v.hash) return null;
   return {
+    id: typeof v.id === "string" ? v.id : undefined,
     hash: v.hash,
     hint: typeof v.hint === "string" ? v.hint : "",
     created_at: typeof v.created_at === "string" ? v.created_at : "",

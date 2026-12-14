@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/lib/types";
+import { decryptSecret, encryptSecret } from "@/lib/crypto";
 
 export const GARMIN_BASE_COM = "https://personal.connectapi.garmin.com";
 export const GARMIN_BASE_CN = "https://personal.connectapi.garmin.cn";
@@ -40,9 +41,11 @@ export class GarminAuthError extends Error {
 }
 
 export function isGarminAuthError(e: unknown): boolean {
-  if (e instanceof GarminAuthError) return true;
+  if (e instanceof GarminAuthError) {
+    return e.code === "key_refused" || e.code === "token_refused";
+  }
   const msg = e instanceof Error ? e.message : String(e);
-  return /(^|\D)(401|403)(\D|$)|unauthor|invalid.*(key|token)|key.*(expired|deleted)|token.*(expired|invalid)/i.test(
+  return /(^|\D)(401|403)(\D|$)|unauthor|invalid.*token|token.*(expired|invalid)/i.test(
     msg,
   );
 }
@@ -57,8 +60,20 @@ export async function readGarminSecret(admin: Admin, ownerId: string): Promise<G
     .eq("provider", "garmin")
     .maybeSingle();
   if (!data?.data) return null;
-  const secret = data.data as unknown as GarminSecret;
-  return secret?.api_key ? secret : null;
+  const raw = data.data as unknown as Partial<GarminSecret> & {
+    api_key_enc?: string;
+  };
+  let apiKey = typeof raw.api_key === "string" ? raw.api_key : "";
+  if (!apiKey && raw.api_key_enc) {
+    try {
+      apiKey = decryptSecret(raw.api_key_enc);
+    } catch {
+      throw new Error("Garmin Key 解密失败，请重新填写 API Key");
+    }
+  }
+  if (!apiKey) return null;
+  const { api_key_enc: _enc, ...rest } = raw;
+  return { ...rest, api_key: apiKey } as GarminSecret;
 }
 
 export async function writeGarminSecret(
@@ -66,11 +81,15 @@ export async function writeGarminSecret(
   ownerId: string,
   secret: GarminSecret,
 ): Promise<void> {
+  const { api_key, ...rest } = secret;
   const { error } = await admin.from("integration_secrets").upsert(
     {
       owner_id: ownerId,
       provider: "garmin",
-      data: secret as unknown as Json,
+      data: {
+        ...rest,
+        api_key_enc: encryptSecret(api_key),
+      } as unknown as Json,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "owner_id,provider" },
@@ -96,7 +115,7 @@ export function jwtExpiryMs(token: string): number | null {
 
 export function parseGarminToken(text: string): { token: string; expiresAt: number } {
   const body = String(text ?? "").trim();
-  if (!body) throw new GarminAuthError("Garmin 返回了空令牌");
+  if (!body) throw new Error("Garmin 返回了空令牌");
   let token = "";
   let expiresIn: number | null = null;
   if (body.startsWith("{")) {
@@ -104,7 +123,7 @@ export function parseGarminToken(text: string): { token: string; expiresAt: numb
     try {
       json = JSON.parse(body) as Record<string, unknown>;
     } catch {
-      throw new GarminAuthError("Garmin 令牌响应不是合法 JSON");
+      throw new Error("Garmin 令牌响应不是合法 JSON");
     }
     token = String(json.access_token ?? json.accessToken ?? json.token ?? "");
     expiresIn = Number(json.expires_in ?? json.expiresIn) || null;
@@ -112,7 +131,7 @@ export function parseGarminToken(text: string): { token: string; expiresAt: numb
     token = body.replace(/^"|"$/g, "");
   }
   if (!/^[A-Za-z0-9._~+/=-]+$/.test(token)) {
-    throw new GarminAuthError("Garmin 令牌响应里没有可用令牌");
+    throw new Error("Garmin 令牌响应里没有可用令牌");
   }
   const expiresAt =
     jwtExpiryMs(token) ??
@@ -141,10 +160,7 @@ export async function exchangeGarminToken(
     );
   }
   if (!res.ok) {
-    throw new GarminAuthError(
-      `Garmin 令牌服务返回 HTTP ${res.status}`,
-      "token_http",
-    );
+    throw new Error(`Garmin 令牌服务返回 HTTP ${res.status}`);
   }
   return parseGarminToken(text);
 }

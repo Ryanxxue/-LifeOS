@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mapGarminActivities, mapGarminHealth } from "./parse";
-import { garminRegionOf, jwtExpiryMs, parseGarminToken } from "./auth";
+import { GarminAuthError, garminRegionOf, isGarminAuthError, jwtExpiryMs, parseGarminToken } from "./auth";
 
 function jwt(exp: number, extra: Record<string, unknown> = {}) {
   const payload = Buffer.from(JSON.stringify({ exp, ...extra }))
@@ -151,5 +151,13 @@ describe("Garmin token helpers", () => {
     expect(jwtExpiryMs("not-a-jwt")).toBe(null);
     expect(garminRegionOf("https://personal.connectapi.garmin.cn")).toBe("cn");
     expect(garminRegionOf("https://personal.connectapi.garmin.com")).toBe("com");
+  });
+
+  it("只有 Key 被拒/令牌被拒才算认证失败", () => {
+    expect(isGarminAuthError(new GarminAuthError("x", "key_refused"))).toBe(true);
+    expect(isGarminAuthError(new GarminAuthError("x", "token_refused"))).toBe(true);
+    expect(isGarminAuthError(new GarminAuthError("x", "token_http"))).toBe(false);
+    expect(isGarminAuthError(new Error("Garmin 令牌服务返回 HTTP 500"))).toBe(false);
+    expect(isGarminAuthError(new Error("Garmin 接口返回 HTTP 401"))).toBe(true);
   });
 });

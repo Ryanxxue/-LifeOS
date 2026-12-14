@@ -27,6 +27,7 @@ interface SourceDiag {
 interface Diag {
   at?: string;
   ok?: boolean;
+  partial?: boolean;
   days?: number;
   writeErrors?: string[];
   sources?: { garmin?: SourceDiag; coros?: SourceDiag };
@@ -166,6 +167,11 @@ export function DiagnosticsSheet({ open, onClose }: { open: boolean; onClose: ()
             <div style={{ color: "var(--text-2)", fontSize: 12.5, marginTop: 8 }}>
               写入 {diag?.days ?? legacy?.parsed?.healthDays ?? 0} 天身体数据
             </div>
+            {diag?.partial && (
+              <div style={{ color: "var(--orange)", fontSize: 12, marginTop: 6 }}>
+                部分数据写入失败，下次同步会重试。
+              </div>
+            )}
             {(diag?.writeErrors?.length ?? legacy?.writeErrors?.length) ? (
               <div style={{ color: "var(--orange)", fontSize: 12, marginTop: 6 }}>
                 {(diag?.writeErrors || legacy?.writeErrors || []).slice(0, 3).join("；")}

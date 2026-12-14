@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, HealthDay, Json } from "@/lib/types";
 import type { ActivityRow } from "@/lib/coros/parse";
 import type { GarminActivityRow } from "@/lib/garmin/parse";
+import { todayInTimeZone } from "@/lib/date";
 import {
   isCorosAuthError,
   readCorosSecret,
@@ -16,14 +18,30 @@ import {
   type GarminSecret,
 } from "@/lib/garmin/auth";
 import { pullGarmin } from "@/lib/garmin/pull";
-import { mergeHealthSources, isSameActivity, type HealthSourceRow, type MergedHealthRow } from "./merge";
+import {
+  isSameActivity,
+  mergeHealthSources,
+  type HealthSourceRow,
+  type MergedHealthRow,
+} from "./merge";
 
 type Admin = SupabaseClient<Database>;
+
+const LOCK_KEY = "sync_lock";
+const LOCK_STALE_MS = 120_000;
+const SOURCE_TIMEOUT_MS = 40_000;
 
 export class NoSourceError extends Error {
   constructor() {
     super("还没有连接 Garmin 或 COROS");
     this.name = "NoSourceError";
+  }
+}
+
+export class SyncBusyError extends Error {
+  constructor() {
+    super("正在同步中，请稍后再试");
+    this.name = "SyncBusyError";
   }
 }
 
@@ -57,16 +75,77 @@ interface CorosOutcome {
 export interface SourceSyncResult {
   at: string;
   ok: boolean;
+  partial: boolean;
   days: number;
   activities: number;
   writeErrors: string[];
   sources: {
     garmin: Omit<GarminOutcome, "secret" | "rows" | "activities">;
-    coros: Omit<CorosOutcome, "secret" | "rows" | "activities">;  };
+    coros: Omit<CorosOutcome, "secret" | "rows" | "activities">;
+  };
 }
 
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label}超时（${Math.round(ms / 1000)} 秒）`)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
+/** 用 app_kv 做每用户同步锁；函数崩溃留下的锁 2 分钟后可接管。 */
+async function acquireLock(admin: Admin, ownerId: string): Promise<string | null> {
+  const id = randomUUID();
+  const now = new Date().toISOString();
+  const insert = await admin.from("app_kv").insert({
+    owner_id: ownerId,
+    k: LOCK_KEY,
+    v: { id, at: now },
+  });
+  if (!insert.error) return id;
+  if (insert.error.code !== "23505") {
+    throw new Error(`无法创建同步锁：${insert.error.message}`);
+  }
+
+  const { data } = await admin
+    .from("app_kv")
+    .select("v")
+    .eq("owner_id", ownerId)
+    .eq("k", LOCK_KEY)
+    .maybeSingle();
+  const old = (data?.v || {}) as { id?: string; at?: string };
+  const at = Date.parse(old.at || "");
+  if (Number.isFinite(at) && Date.now() - at < LOCK_STALE_MS) return null;
+
+  if (old.id) {
+    await admin
+      .from("app_kv")
+      .delete()
+      .eq("owner_id", ownerId)
+      .eq("k", LOCK_KEY)
+      .eq("v->>id", old.id);
+  }
+  const retry = await admin.from("app_kv").insert({
+    owner_id: ownerId,
+    k: LOCK_KEY,
+    v: { id, at: now },
+  });
+  return retry.error ? null : id;
+}
+
+async function releaseLock(admin: Admin, ownerId: string, id: string) {
+  await admin
+    .from("app_kv")
+    .delete()
+    .eq("owner_id", ownerId)
+    .eq("k", LOCK_KEY)
+    .eq("v->>id", id);
 }
 
 async function writeHealth(admin: Admin, ownerId: string, rows: MergedHealthRow[]) {
@@ -111,16 +190,17 @@ async function writeHealth(admin: Admin, ownerId: string, rows: MergedHealthRow[
   return { written, errors };
 }
 
-/**
- * 同时拉 Garmin 与 COROS，按天/字段合并（Garmin 优先），写入 health_daily。
- * 两个源的网络请求并发执行；单个源失败不影响另一个源落库。
- */
-export async function pullAndStoreSources(
+async function runSync(
   admin: Admin,
   ownerId: string,
-  days = 7,
+  days: number,
+  endDay?: string,
 ): Promise<SourceSyncResult> {
-  const n = Math.max(1, Math.min(14, Math.floor(days) || 7));
+  const garminDays = Math.max(1, Math.min(366, Math.floor(days) || 7));
+  const corosDays = Math.max(1, Math.min(14, Math.floor(days) || 7));
+  const day =
+    endDay && /^\d{4}-\d{2}-\d{2}$/.test(endDay) ? endDay : todayInTimeZone();
+
   const [garminSecret, corosSecret] = await Promise.all([
     readGarminSecret(admin, ownerId),
     readCorosSecret(admin, ownerId),
@@ -145,7 +225,11 @@ export async function pullAndStoreSources(
       };
     }
     try {
-      const pulled = await pullGarmin(admin, ownerId, garminSecret, n);
+      const pulled = await withTimeout(
+        pullGarmin(admin, ownerId, garminSecret, garminDays, day),
+        SOURCE_TIMEOUT_MS,
+        "Garmin 同步",
+      );
       return {
         connected: true,
         ok: true,
@@ -192,7 +276,11 @@ export async function pullAndStoreSources(
       };
     }
     try {
-      const pulled = await pullCoros(admin, ownerId, n);
+      const pulled = await withTimeout(
+        pullCoros(admin, ownerId, corosDays, day),
+        SOURCE_TIMEOUT_MS,
+        "COROS 同步",
+      );
       return {
         connected: true,
         ok: true,
@@ -240,30 +328,7 @@ export async function pullAndStoreSources(
     else activities++;
   }
 
-  // 之前由 COROS 写入、现在 Garmin 也有同一场的旧记录，删掉以免日历里出现两条
-  const garminDays = Array.from(new Set(garmin.activities.map((a) => a.day)));
-  if (garminDays.length) {
-    const { data: oldActivities, error } = await admin
-      .from("activities")
-      .select("id,external_id,day,type,duration_sec")
-      .eq("owner_id", ownerId)
-      .in("day", garminDays);
-    if (error) {
-      writeErrors.push(`读取旧运动记录：${error.message}`);
-    } else {
-      for (const old of oldActivities ?? []) {
-        if (old.external_id.startsWith("garmin-")) continue;
-        if (!garmin.activities.some((g) => isSameActivity(g, old))) continue;
-        const del = await admin
-          .from("activities")
-          .delete()
-          .eq("id", old.id)
-          .eq("owner_id", ownerId);
-        if (del.error) writeErrors.push(`清理重复运动 ${old.external_id}：${del.error.message}`);
-      }
-    }
-  }
-
+  // 不物理删除旧的 COROS 运动；data.ts 在读取时按 Garmin 优先去重。
   for (const a of coros.activities) {
     if (garmin.activities.some((g) => isSameActivity(g, a))) continue;
     const { error } = await admin.from("activities").upsert(
@@ -274,10 +339,13 @@ export async function pullAndStoreSources(
     else activities++;
   }
 
+  const partial = writeErrors.length > 0;
   const ok = garmin.ok || coros.ok;
+  const clean = ok && !partial;
   const diagnostics = {
     at,
-    ok,
+    ok: clean,
+    partial,
     days: write.written,
     writeErrors,
     sources: {
@@ -313,14 +381,13 @@ export async function pullAndStoreSources(
     { onConflict: "owner_id,k" },
   );
 
-  // 兼容旧的「趋势 / 今日」读取 coros_last_run
   await admin.from("app_kv").upsert(
     {
       owner_id: ownerId,
       k: "coros_last_run",
       v: {
         at,
-        ok: coros.ok,
+        ok: coros.ok && !partial,
         tools: coros.tools,
         log: coros.log,
         warnings: coros.warnings,
@@ -332,11 +399,12 @@ export async function pullAndStoreSources(
     { onConflict: "owner_id,k" },
   );
 
+  const firstWriteError = writeErrors[0] || null;
   if (garmin.secret) {
     await writeGarminSecret(admin, ownerId, {
       ...garmin.secret,
-      last_sync: garmin.ok ? at : garmin.secret.last_sync || null,
-      last_error: garmin.error,
+      last_sync: garmin.ok && !partial ? at : garmin.secret.last_sync || null,
+      last_error: garmin.error || firstWriteError,
       last_run: diagnostics.sources.garmin,
       needs_reconnect: garmin.ok ? false : garmin.auth,
     });
@@ -345,8 +413,8 @@ export async function pullAndStoreSources(
   if (coros.secret) {
     await writeCorosSecret(admin, ownerId, {
       ...coros.secret,
-      last_sync: coros.ok ? at : coros.secret.last_sync || null,
-      last_error: coros.error,
+      last_sync: coros.ok && !partial ? at : coros.secret.last_sync || null,
+      last_error: coros.error || firstWriteError,
       last_warnings: coros.warnings,
       last_run: diagnostics.sources.coros,
       needs_reconnect: coros.ok ? false : coros.auth,
@@ -356,9 +424,29 @@ export async function pullAndStoreSources(
   return {
     at,
     ok,
+    partial,
     days: write.written,
     activities,
     writeErrors,
     sources: diagnostics.sources,
   };
+}
+
+/**
+ * 同时拉 Garmin 与 COROS，按天/字段合并（Garmin 优先），写入 health_daily。
+ * 两个源的网络请求并发执行；单个源失败/超时不影响另一个源落库。
+ */
+export async function pullAndStoreSources(
+  admin: Admin,
+  ownerId: string,
+  days = 7,
+  endDay?: string,
+): Promise<SourceSyncResult> {
+  const lockId = await acquireLock(admin, ownerId);
+  if (!lockId) throw new SyncBusyError();
+  try {
+    return await runSync(admin, ownerId, days, endDay);
+  } finally {
+    await releaseLock(admin, ownerId, lockId);
+  }
 }

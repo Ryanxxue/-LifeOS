@@ -9,9 +9,10 @@ import { useTheme } from "@/components/ui/theme";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 import { usePwa } from "@/components/pwa";
+import { Segmented } from "@/components/ui/controls";
 import { createClient } from "@/lib/supabase/client";
 import { activitiesForDay } from "@/lib/metrics";
-import { lastDays, fmtClock } from "@/lib/date";
+import { lastDays, fmtClock, today } from "@/lib/date";
 import { snapshotAge } from "@/lib/snapshot";
 import {
   buildBackup,
@@ -43,6 +44,7 @@ export function MeView() {
   const [garmin, setGarmin] = useState<GarminStatus | null>(null);
   const [weread, setWeread] = useState<WereadStatus | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [syncDays, setSyncDays] = useState(7);
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
   const [lastExport, setLastExport] = useState<string | null>(null);
@@ -167,7 +169,7 @@ export function MeView() {
       const r = await fetch("/api/health/pull", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ days: 7 }),
+        body: JSON.stringify({ days: syncDays, today: today() }),
       });
       const j = await r.json();
       if (!r.ok || !j.ok) throw new Error(j.error || "同步失败");
@@ -181,6 +183,7 @@ export function MeView() {
       toast(
         `已写入 ${j.days} 天身体数据` +
           (bits.length ? ` · ${bits.join(" / ")}` : "") +
+          (j.partial ? " · 部分写入失败" : "") +
           (j.writeErrors?.length ? ` · ${j.writeErrors.length} 条写入失败` : ""),
       );
 
@@ -399,20 +402,45 @@ export function MeView() {
       <div className="gtitle">数据源</div>
       <div className="card">
         {(garmin?.connected || coros?.connected) && (
-          <button className="rowbtn" onClick={syncAll} disabled={syncing}>
-            <div className="icbox" style={{ background: "var(--blue)" }}>
-              <Icon name="refresh" size={16} className={syncing ? "spin" : undefined} />
+          <>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "12px 16px 2px",
+              }}
+            >
+              <span style={{ fontSize: 13, color: "var(--text-2)" }}>同步范围</span>
+              <Segmented
+                mini
+                value={syncDays}
+                onChange={(v) => setSyncDays(v)}
+                options={[
+                  { value: 7, label: "7 天" },
+                  { value: 30, label: "30 天" },
+                  { value: 90, label: "90 天" },
+                ]}
+              />
+              {syncDays > 14 && coros?.connected && (
+                <span style={{ fontSize: 11.5, color: "var(--text-3)" }}>COROS 最多 14 天</span>
+              )}
             </div>
-            <div style={{ flex: 1 }}>
-              <div className="rb-t">同步全部数据源</div>
-              <div className="rb-s">
-                {syncing
-                  ? "正在同时读取 Garmin 与 COROS，约 10–30 秒…"
-                  : `Garmin 优先，COROS 补齐 · ${syncNote}`}
+            <button className="rowbtn" onClick={syncAll} disabled={syncing}>
+              <div className="icbox" style={{ background: "var(--blue)" }}>
+                <Icon name="refresh" size={16} className={syncing ? "spin" : undefined} />
               </div>
-            </div>
-            <span className="dot" />
-          </button>
+              <div style={{ flex: 1 }}>
+                <div className="rb-t">同步全部数据源</div>
+                <div className="rb-s">
+                  {syncing
+                    ? "正在同时读取 Garmin 与 COROS，约 10–30 秒…"
+                    : `${syncDays} 天 · Garmin 优先，COROS 补齐 · ${syncNote}`}
+                </div>
+              </div>
+              <span className="dot" />
+            </button>
+          </>
         )}
 
         <button className="rowbtn" onClick={() => setGarminOpen(true)}>

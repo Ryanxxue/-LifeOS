@@ -16,18 +16,19 @@ export async function pullGarmin(
   ownerId: string,
   secret: GarminSecret,
   days = 7,
+  endDay?: string,
 ): Promise<GarminPullResult> {
   const first = await getGarminToken(admin, ownerId, secret);
   try {
     return {
-      result: await syncGarmin(first.secret.base_url, first.token, days),
+      result: await syncGarmin(first.secret.base_url, first.token, days, endDay),
       secret: first.secret,
     };
   } catch (e) {
     if (!isGarminAuthError(e)) throw e;
     const fresh = await getGarminToken(admin, ownerId, first.secret, { force: true });
     return {
-      result: await syncGarmin(fresh.secret.base_url, fresh.token, days),
+      result: await syncGarmin(fresh.secret.base_url, fresh.token, days, endDay),
       secret: fresh.secret,
     };
   }

@@ -18,6 +18,7 @@ import { addDays, addMonths, dayKey, duration, fmtCN, parseDay, today, WK } from
 import { tint } from "@/lib/cover";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
+import { sourceLabel } from "@/lib/sources/merge";
 
 function levelOf(rate: number | null): number {
   if (rate === null) return 0;
@@ -319,6 +320,11 @@ export function CalendarView() {
               {health.resting_hr !== null && <span>静息 {health.resting_hr}bpm</span>}
               {health.stress !== null && <span>压力 {health.stress}</span>}
               {health.steps !== null && <span>步数 {Number(health.steps).toLocaleString("zh-CN")}</span>}
+              {health.source && (
+                <span style={{ marginLeft: "auto", color: "var(--text-3)" }}>
+                  来源 {sourceLabel(health.source)}
+                </span>
+              )}
             </div>
           )}
         </div>

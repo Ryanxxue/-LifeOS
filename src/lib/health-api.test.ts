@@ -3,6 +3,7 @@ import {
   bearerToken,
   createHealthToken,
   hashHealthToken,
+  healthTokenId,
   isDayString,
   parseHealthPayload,
   tokenHashMatches,
@@ -101,12 +102,18 @@ describe("isDayString", () => {
 
 describe("token helpers", () => {
   it("生成带前缀的令牌，哈希可校验", () => {
-    const { token, hash, hint } = createHealthToken();
+    const { token, id, hash, hint } = createHealthToken();
     expect(token.startsWith("lhk_")).toBe(true);
+    expect(token).toContain(`lhk_${id}_`);
+    expect(healthTokenId(token)).toBe(id);
     expect(token.endsWith(hint)).toBe(true);
     expect(token).not.toBe(hash);
     expect(tokenHashMatches(hash, hashHealthToken(token))).toBe(true);
     expect(tokenHashMatches(hash, hashHealthToken(token + "x"))).toBe(false);
+  });
+
+  it("旧格式令牌没有 id", () => {
+    expect(healthTokenId("lhk_abcdefghijklmnopqrstuvwxyz")).toBe(null);
   });
 
   it("从 Authorization 或 x-api-key 读取令牌", () => {

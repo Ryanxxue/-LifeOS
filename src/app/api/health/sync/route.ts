@@ -6,6 +6,7 @@ import {
   asHealthTokenData,
   bearerToken,
   hashHealthToken,
+  healthTokenId,
   isDayString,
   parseHealthPayload,
   tokenHashMatches,
@@ -43,6 +44,26 @@ type Admin = SupabaseClient<Database>;
 
 async function resolveOwner(admin: Admin, token: string) {
   const hash = hashHealthToken(token);
+  const id = healthTokenId(token);
+
+  // 新令牌带 id，直接按 id 查一行；旧令牌没有 id 时回退到全量扫描。
+  if (id) {
+    const { data, error } = await admin
+      .from("integration_secrets")
+      .select("owner_id,data")
+      .eq("provider", "health_api")
+      .eq("data->>id", id)
+      .maybeSingle();
+    if (error) throw error;
+    if (data) {
+      const stored = asHealthTokenData(data.data);
+      if (stored && tokenHashMatches(stored.hash, hash)) {
+        return { ownerId: data.owner_id, data: stored };
+      }
+      return null;
+    }
+  }
+
   const { data, error } = await admin
     .from("integration_secrets")
     .select("owner_id,data")

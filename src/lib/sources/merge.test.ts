@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { mergeHealthSources } from "./merge";
-import { isSameActivity } from "./merge";
+import {
+  dedupeActivities,
+  garminFieldUsable,
+  isSameActivity,
+  mergeHealthSources,
+  sourceLabel,
+} from "./merge";
 
 describe("mergeHealthSources", () => {
   it("同一天 Garmin 优先，COROS 只补缺失字段", () => {
@@ -89,5 +94,47 @@ describe("isSameActivity", () => {
         { day: "2026-12-14", type: "running", duration_sec: 3600 },
       ),
     ).toBe(false);
+  });
+});
+
+describe("garminFieldUsable", () => {
+  it("拒绝会把 COROS 有效值覆盖掉的 0 / 异常值", () => {
+    expect(garminFieldUsable("steps", 0)).toBe(false);
+    expect(garminFieldUsable("sleep_total", 0.1)).toBe(false);
+    expect(garminFieldUsable("hrv", 0)).toBe(false);
+    expect(garminFieldUsable("resting_hr", 0)).toBe(false);
+    expect(garminFieldUsable("steps", 8000)).toBe(true);
+    expect(garminFieldUsable("sleep_total", 7.5)).toBe(true);
+    expect(garminFieldUsable("stress", 0)).toBe(true);
+  });
+});
+
+describe("dedupeActivities", () => {
+  it("读取时隐藏 COROS 重复记录，Garmin 全部保留", () => {
+    const rows = [
+      { external_id: "coros-1", day: "2026-12-14", type: "run", duration_sec: 1800 },
+      { external_id: "garmin-1", day: "2026-12-14", type: "running", duration_sec: 1800 },
+      { external_id: "coros-2", day: "2026-12-14", type: "cycling", duration_sec: 1800 },
+      { external_id: "garmin-2", day: "2026-12-14", type: "running", duration_sec: 3000 },
+    ];
+    expect(dedupeActivities(rows).map((r) => r.external_id)).toEqual([
+      "garmin-1",
+      "coros-2",
+      "garmin-2",
+    ]);
+  });
+
+  it("没有 Garmin 记录时原样返回", () => {
+    const rows = [{ external_id: "coros-1", day: "2026-12-14", type: "run" }];
+    expect(dedupeActivities(rows)).toBe(rows);
+  });
+});
+
+describe("sourceLabel", () => {
+  it("展示用来源名称", () => {
+    expect(sourceLabel("garmin")).toBe("Garmin");
+    expect(sourceLabel("coros")).toBe("COROS");
+    expect(sourceLabel("garmin+coros")).toBe("Garmin + COROS");
+    expect(sourceLabel("apple-health")).toBe("apple-health");
   });
 });

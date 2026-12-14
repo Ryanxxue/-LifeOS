@@ -52,9 +52,10 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { token, hash, hint } = createHealthToken();
+    const { token, id, hash, hint } = createHealthToken();
     const now = new Date().toISOString();
     const data: HealthTokenData = {
+      id,
       hash,
       hint,
       created_at: now,

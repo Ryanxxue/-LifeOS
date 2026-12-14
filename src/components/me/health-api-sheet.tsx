@@ -238,6 +238,7 @@ export function HealthApiSheet({ open, onClose }: { open: boolean; onClose: () =
 
       <div className="sheet-note">
         令牌只存 SHA-256 哈希，服务端也看不到明文；备份和导出不包含它。
+        同时连接 Garmin / COROS 时，设备同步会按 Garmin &gt; COROS 的优先级覆盖同一天同字段。
       </div>
     </Sheet>
   );

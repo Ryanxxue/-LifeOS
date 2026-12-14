@@ -325,6 +325,7 @@ export type GarminStatus = {
   needsReconnect?: boolean;
   hint: string | null;
   region: "com" | "cn";
+  connectedAt?: string | null;
   lastSyncAt: string | null;
   lastError: string | null;
 };

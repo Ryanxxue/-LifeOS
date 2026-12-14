@@ -20,6 +20,7 @@ export async function GET() {
       needsReconnect: Boolean(secret?.needs_reconnect),
       hint: secret?.hint || null,
       region: garminRegionOf(secret?.base_url),
+      connectedAt: secret?.connected_at || null,
       lastSyncAt: secret?.last_sync || null,
       lastError: secret?.last_error || null,
     });
@@ -31,6 +32,7 @@ export async function GET() {
       needsReconnect: false,
       hint: null,
       region: "com",
+      connectedAt: null,
       lastSyncAt: null,
       lastError: e instanceof Error ? e.message : String(e),
     });

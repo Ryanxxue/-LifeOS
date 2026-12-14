@@ -20,7 +20,7 @@ export async function garminGet(
       res = await fetch(url, {
         headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
         cache: "no-store",
-        signal: AbortSignal.timeout(20_000),
+        signal: AbortSignal.timeout(12_000),
       });
     } catch (e) {
       throw new Error(
@@ -32,18 +32,15 @@ export async function garminGet(
       throw new GarminAuthError("Garmin 令牌被拒绝，需要重新生成 Key", "token_refused");
     }
 
-    if ((res.status === 429 || res.status >= 500) && attempt < 2) {
+    if ((res.status === 429 || res.status >= 500) && attempt < 1) {
       const raw = res.headers.get("retry-after");
-      const retry = raw && Number.isFinite(Number(raw)) ? Math.min(30, Number(raw)) : 1;
-      await sleep(retry * 1000 * (attempt + 1));
+      const retry = raw && Number.isFinite(Number(raw)) ? Math.min(5, Number(raw)) : 1;
+      await sleep(retry * 1000);
       continue;
     }
 
     if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      throw new Error(
-        `Garmin 接口返回 HTTP ${res.status}${text ? `：${text.slice(0, 160)}` : ""}`,
-      );
+      throw new Error(`Garmin 接口返回 HTTP ${res.status}`);
     }
 
     const text = await res.text();

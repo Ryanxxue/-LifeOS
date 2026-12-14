@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { jsonError, requireUser } from "@/lib/api";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { NoSourceError, pullAndStoreSources } from "@/lib/sources/sync";
+import { NoSourceError, SyncBusyError, pullAndStoreSources } from "@/lib/sources/sync";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -16,13 +16,16 @@ export async function POST(req: NextRequest) {
   }
 
   let days = 7;
+  let day: string | undefined;
   try {
-    const body = (await req.json()) as { days?: number };
+    const body = (await req.json()) as { days?: number; today?: string; day?: string };
     if (body?.days) days = Number(body.days);
+    const raw = String(body?.today || body?.day || "");
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) day = raw;
   } catch {}
 
   try {
-    const result = await pullAndStoreSources(createAdminClient(), user.id, days);
+    const result = await pullAndStoreSources(createAdminClient(), user.id, days, day);
     if (!result.ok) {
       return NextResponse.json(
         { ...result, ok: false, error: "Garmin 和 COROS 都同步失败了" },
@@ -31,6 +34,7 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ ...result, ok: true });
   } catch (e) {
+    if (e instanceof SyncBusyError) return jsonError(e.message, 409);
     if (e instanceof NoSourceError) return jsonError(e.message, 400);
     return jsonError(e instanceof Error ? e.message : String(e), 502);
   }

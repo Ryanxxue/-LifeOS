@@ -183,11 +183,14 @@ npm test           # vitest：日期/统计/微信读书/COROS 解析
 
 每次「同步全部数据源」会**同时**请求 Garmin 与 COROS，按天合并：
 
-- 同一天同一字段：Garmin 有值就用 Garmin，否则用 COROS（Garmin 优先级更高）。
-- `source` 记录实际用到的源：`garmin`、`coros` 或 `garmin+coros`。
-- 两个源都失败才整体报错；单个源失败不会清空另一个源的数据。
+- 同一天同一字段：Garmin 有有效值就用 Garmin，否则用 COROS（Garmin 优先级更高）。
+- Garmin 的 0 步数、异常短睡眠、0 HRV 等会被视为「没测到」，不会覆盖 COROS 的有效值。
+- `source` 记录实际用到的源：`garmin`、`coros` 或 `garmin+coros`，今日/日历会显示来源。
+- 两个源都失败才整体报错；单个源失败或超时不会清空另一个源的数据。
+- 同时同步会加锁，第二个请求返回 409；单个源最多等 40 秒，避免 Vercel 60 秒超时。
+- 同步日期由前端传入本地 `today`，不再依赖 Vercel 的 UTC 日期。
 - Garmin 提供睡眠（总/深/REM/浅）、HRV、静息心率、压力、步数；训练负荷目前由 COROS 补。
-- 运动记录两边都会写；同一天、同一类、时长接近的视为同一场，保留 Garmin 那条，COROS 的跳过；之前由 COROS 写入的重复记录会清理。
+- 运动记录两边都会写；同一天、同一类、时长接近的视为同一场，写入时跳过重复的 COROS，读取时再按 Garmin 优先去重，**不会物理删除**旧记录。
 
 `POST /api/coros/sync` 保留兼容，但现在也会同时拉两个源；新代码用 `POST /api/health/pull`。
 
@@ -195,9 +198,9 @@ npm test           # vitest：日期/统计/微信读书/COROS 解析
 
 1. Garmin Connect 网页版 → 设置 → Personal API 生成只读 Key（30 天到 1 年有效）。
 2. 「我的 → 数据源 → Garmin Connect」填 Key，选国际版 `.com` 或中国版 `.cn`；保存前会真实换取一次令牌，Key 无效不会写库。
-3. Key 存在 `integration_secrets`（provider `garmin`），浏览器读不到；服务端用它换 24 小时 Bearer token，过期自动重换。
-4. 每次同步拉四个只读接口：日常汇总（步数/静息心率/压力）、睡眠汇总、HRV 汇总、运动记录，映射到 `health_daily` / `activities`。
-5. Key 失效时「我的」会显示错误，到 Garmin 重新生成并填写即可。
+3. Key 用 AES-256-GCM 加密后存 `integration_secrets`（provider `garmin`，密钥由 service_role key 派生），浏览器和备份都看不到明文；服务端用它换 24 小时 Bearer token，过期自动重换。
+4. 支持 7/30/90 天同步；Garmin 日常汇总最多 366 天，睡眠/HRV 按 31 天分块，运动记录自动翻页，COROS 仍最多 14 天。
+5. Key 失效时「我的」会显示错误，到 Garmin 重新生成并填写即可；已使用超过 25 天会提示可能临近过期。
 
 Personal API 是 Garmin 官方只读接口，不需要 Garmin 密码；区域选错会换不到令牌。
 
@@ -254,6 +257,8 @@ curl -X POST https://lifeos-sandy-eight.vercel.app/api/health/sync \
 
 返回 `{ ok, written, skipped, errors }`。单次最多 1000 天，请求体上限 1 MB；`source` 不传时沿用原值。令牌只在生成时显示一次，服务端只存 SHA-256 哈希（`integration_secrets`，provider `health_api`），可随时在「我的」撤销。
 
+> 同时连接 Garmin / COROS 时，设备同步会按 `Garmin > COROS > 外部 API` 覆盖同一天同字段；外部 API 适合补设备没有的数据。
+
 ---
 
 ## 六、微信读书（可选）
@@ -295,7 +300,7 @@ curl -X POST https://lifeos-sandy-eight.vercel.app/api/health/sync \
 - anon key 可以公开，前提是 RLS 正确；不要关闭 RLS。
 - service_role key 只放 Vercel 环境变量，绝不进 `NEXT_PUBLIC_*`、不进仓库。
 - `/api/coros/*`、`/api/weread/*`、`/api/garmin/*` 都会先校验登录 session；写入时 `owner_id` 只取自 session，不信任请求体。
-- Garmin Personal API Key 只存 `integration_secrets`（provider `garmin`），换取 24 小时令牌；Key 不回传浏览器。
+- Garmin Personal API Key 在写入前用 AES-256-GCM 加密（密钥由 service_role key 派生），只存 `integration_secrets`（provider `garmin`）；换取 24 小时令牌，Key 不回传浏览器。
 - `/api/health/sync` 用独立的 Bearer 令牌（只存 SHA-256 哈希）；`owner_id` 由令牌反查，不接受请求体指定。令牌可在「我的 → 健康数据 API」撤销。
 - 建议在 Supabase 里开启邮箱确认，并在 Auth → Rate Limits 里收紧 OTP 频率。
 

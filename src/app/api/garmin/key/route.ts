@@ -4,7 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import {
   exchangeGarminToken,
   garminBase,
-  isGarminAuthError,
+  GarminAuthError,
   writeGarminSecret,
   type GarminRegion,
   type GarminSecret,
@@ -51,9 +51,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, hint: secret.hint, region });
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
+    const refused =
+      e instanceof GarminAuthError &&
+      (e.code === "key_refused" || e.code === "token_refused");
     return jsonError(
-      isGarminAuthError(e) ? "Garmin 拒绝了 Key，请确认区域和 Key 是否有效" : msg,
-      isGarminAuthError(e) ? 400 : 502,
+      refused ? "Garmin 拒绝了 Key，请确认区域和 Key 是否有效" : msg,
+      refused ? 400 : 502,
     );
   }
 }
