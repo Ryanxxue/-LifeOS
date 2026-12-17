@@ -2,7 +2,7 @@
 
 一个单用户的个人生活面板：每日打卡、阅读与划线、学习计划、Garmin / COROS 身体数据，以及趋势分析。
 
-**当前线上：** <https://lifeos-sandy-eight.vercel.app> · Supabase 项目 `dppnrjalrccwjzzfjlcl`（ap-northeast-2）· 登录方式为邮箱魔法链接（免费项目默认模板）。
+**当前线上：** <https://lifeos-sandy-eight.vercel.app> · Supabase 项目 `dppnrjalrccwjzzfjlcl`（ap-northeast-2）· 登录方式为邮箱 + 密码。
 
 这是原 `Ryanxxue/-LifeOS`（WorkBuddy 单文件版）的 **Next.js + Supabase + Vercel** 重构版：交互与数据模型保持一致，但去掉了「所有资源内联进一个 250KB HTML」的部署约束，并把第三方令牌移到服务端。
 
@@ -18,14 +18,14 @@
 | 趋势 | 30/60/90 天切换、完成率/睡眠/HRV 均值与上期对比、sparkline、折线图、HRV×静息心率双线 |
 | 我的 | 账号信息、数据健康、Garmin / COROS 连接与联合同步、健康数据 API、微信读书 Key、外观（深色/玻璃）、JSON 备份导出导入、最近删除恢复、打卡项管理、退出登录 |
 
-其他：邮箱验证码登录、行级安全（RLS）、软删除、离线打卡队列（联网自动重放）、本机快照（后端不可达时只读展示）、PWA manifest。
+其他：邮箱密码登录（忘记密码走邮件重置链接）、行级安全（RLS）、软删除、离线打卡队列（联网自动重放）、本机快照（后端不可达时只读展示）、PWA manifest。
 
 ---
 
 ## 技术栈
 
 - **Next.js 15**（App Router、Server Components、Route Handlers）+ TypeScript
-- **Supabase**：Postgres + Auth（邮箱 OTP）+ RLS
+- **Supabase**：Postgres + Auth（邮箱 + 密码）+ RLS
 - **TanStack Query**：缓存、乐观更新、失败回滚
 - **Tailwind CSS v4** + 一套自定义设计 token（暗色默认、iOS 风格）
 - **Vercel** 部署；Garmin / COROS / 微信读书通过 Route Handler 在服务端代理
@@ -38,8 +38,9 @@ src/
     api/garmin/*           Garmin Personal API Key + 状态
     api/health/pull        同时拉 Garmin + COROS，Garmin 优先合并
     api/weread/*           微信读书网关代理（绕开 CORS）
-    login/                 邮箱验证码登录
-    auth/callback/         魔法链接兜底
+    login/                 邮箱 + 密码登录 / 忘记密码
+    reset-password/        重置邮件落地后设置新密码
+    auth/callback/         邮件链接兜底
   components/              页面组件、弹层、图表、Toast/Confirm
   lib/
     data.ts                一次性拉取 9 张表（失败时回落本机快照）
@@ -58,16 +59,8 @@ supabase/migrations/0002_health_field_sources_sync_state.sql
 
 1. 打开 [supabase.com](https://supabase.com) → New project，记下 **Project URL** 和 **anon key**。
 2. 进入 **SQL Editor**，依次把 `supabase/migrations/0001_init.sql`、`supabase/migrations/0002_health_field_sources_sync_state.sql` 整段粘贴执行（老库补执行 0002 即可）。
-3. **Authentication → Providers → Email** 保持开启。Supabase 免费项目默认只发送**登录链接**（模板不可编辑），点邮件里的
-   **Sign in / 登录** 按钮即可，会回到 `/auth/callback` 自动完成登录。
-
-   如果之后配置了**自定义 SMTP**，可以编辑 **Email Templates → Magic Link**，在正文里加上：
-
-   ```html
-   <p>你的验证码是：{{ .Token }}</p>
-   ```
-
-   这样登录页也可以直接输 6 位验证码。
+3. **Authentication → Providers → Email** 保持开启。登录页使用邮箱 + 密码（`signInWithPassword`）。
+   忘记密码或首次设置密码时，登录页会调用 `resetPasswordForEmail` 发送重置邮件；邮件里的链接经 `/auth/callback` 回到 `/reset-password` 设置新密码。
 
 4. **Authentication → URL Configuration**：
    - Site URL：`http://localhost:3000`（线上改成 Vercel 域名）
@@ -89,7 +82,7 @@ npm install
 npm run dev
 ```
 
-打开 <http://localhost:3000> → 输邮箱 → 收 6 位验证码 → 登录。
+打开 <http://localhost:3000> → 输邮箱和密码 → 登录。
 
 > 没有配置 Supabase 时，页面会显示三步配置引导，不会白屏。
 
@@ -99,7 +92,7 @@ npm run dev
 npm run preview:mock
 ```
 
-它会用内存假数据启动一个本地「Supabase」（54321）并拉起 `next dev`。打开 <http://localhost:3000>，邮箱随便填、验证码随便 6 位数字即可进入。数据只存在内存里，重启即清空，不会连接任何真实服务。
+它会用内存假数据启动一个本地「Supabase」（54321）并拉起 `next dev`。打开 <http://localhost:3000>，邮箱和密码随便填即可进入。数据只存在内存里，重启即清空，不会连接任何真实服务。
 
 常用命令：
 
@@ -318,7 +311,7 @@ curl -X POST https://lifeos-sandy-eight.vercel.app/api/health/sync \
 | 现象 | 原因 |
 |---|---|
 | 页面显示「还差一步」 | `.env.local` 没填 / 服务没重启 |
-| 邮件只有链接没有 6 位数字 | 免费项目默认如此，直接点链接即可；要验证码需自定义 SMTP 并加 `{{ .Token }}` |
+| 忘了密码 | 在登录页点「忘记密码 / 首次设置密码」，收邮件后设置新密码 |
 | 所有查询 403 `permission denied for table ...` | 迁移末尾的 `grant ... to authenticated / service_role` 没执行 |
 | 登录后一直跳回 `/login` | Supabase Site URL / Redirect URL 与访问域名不一致；或 cookie 被浏览器拦截 |
 | 「数据没有加载出来」 | RLS 未执行、anon key 错、网络不可达 |

@@ -1,18 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "@/components/ui/icon";
 
-type Step = "email" | "code";
+type Mode = "password" | "forgot";
 
 function mapError(msg: string): string {
   const m = msg.toLowerCase();
   if (m.includes("rate limit") || m.includes("too many")) return "请求太频繁，请稍后再试";
-  if (m.includes("invalid") && m.includes("otp")) return "验证码不正确或已过期";
-  if (m.includes("expired")) return "验证码已过期，请重新发送";
+  if (m.includes("invalid login credentials")) return "邮箱或密码不正确";
+  if (m.includes("email not confirmed")) return "邮箱还没验证，请查收验证邮件";
+  if (m.includes("password") && (m.includes("at least") || m.includes("short") || m.includes("length"))) {
+    return "密码至少需要 6 位";
+  }
   if (m.includes("email") && m.includes("invalid")) return "邮箱格式看起来不对";
+  if (m.includes("failed to fetch") || m.includes("network")) return "网络异常，请稍后再试";
   return msg;
 }
 
@@ -21,74 +25,69 @@ export function LoginForm() {
   const params = useSearchParams();
   const next = params.get("next") || "/today";
 
-  const [step, setStep] = useState<Step>("email");
+  const [mode, setMode] = useState<Mode>("password");
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(params.get("error") || "");
   const [notice, setNotice] = useState("");
-  const [countdown, setCountdown] = useState(0);
-  const codeRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (countdown <= 0) return;
-    const t = setTimeout(() => setCountdown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
-  }, [countdown]);
-
-  useEffect(() => {
-    if (step === "code") codeRef.current?.focus();
-  }, [step]);
-
-  async function sendCode(e?: React.FormEvent) {
-    e?.preventDefault();
+  function validEmail(): string | null {
     const addr = email.trim();
     if (!addr || !addr.includes("@")) {
       setErr("请填写邮箱地址");
+      return null;
+    }
+    return addr;
+  }
+
+  async function login(e: React.FormEvent) {
+    e.preventDefault();
+    const addr = validEmail();
+    if (!addr) return;
+    if (!password) {
+      setErr("请填写密码");
       return;
     }
     setBusy(true);
     setErr("");
     const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOtp({
+    const { error } = await supabase.auth.signInWithPassword({
       email: addr,
-      options: {
-        shouldCreateUser: true,
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
+      password,
     });
     setBusy(false);
     if (error) {
       setErr(mapError(error.message));
       return;
     }
-    setStep("code");
-    setNotice(`登录邮件已发送到 ${addr}`);
-    setCountdown(60);
+    router.replace(next.startsWith("/") ? next : "/today");
+    router.refresh();
   }
 
-  async function verify(e: React.FormEvent) {
+  async function sendReset(e: React.FormEvent) {
     e.preventDefault();
-    const token = code.replace(/\s/g, "");
-    if (token.length < 6) {
-      setErr("请输入 6 位验证码，或直接点邮件里的登录链接");
-      return;
-    }
+    const addr = validEmail();
+    if (!addr) return;
     setBusy(true);
     setErr("");
+    setNotice("");
     const supabase = createClient();
-    const { error } = await supabase.auth.verifyOtp({
-      email: email.trim(),
-      token,
-      type: "email",
+    const { error } = await supabase.auth.resetPasswordForEmail(addr, {
+      redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
     });
+    setBusy(false);
     if (error) {
-      setBusy(false);
       setErr(mapError(error.message));
       return;
     }
-    router.replace(next.startsWith("/") ? next : "/today");
-    router.refresh();
+    setNotice(`重置密码邮件已发送到 ${addr}，点邮件里的链接设置新密码。`);
+  }
+
+  function switchMode(m: Mode) {
+    setMode(m);
+    setErr("");
+    setNotice("");
   }
 
   return (
@@ -98,8 +97,8 @@ export function LoginForm() {
       </div>
       <h1>生活记录</h1>
 
-      {step === "email" ? (
-        <form onSubmit={sendCode}>
+      {mode === "password" ? (
+        <form onSubmit={login}>
           <div className="card">
             <label className="field">
               <span className="label">邮箱</span>
@@ -111,6 +110,18 @@ export function LoginForm() {
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                aria-invalid={err ? true : undefined}
+                aria-describedby={err ? "login-error" : undefined}
+              />
+            </label>
+            <label className="field">
+              <span className="label">密码</span>
+              <input
+                type="password"
+                autoComplete="current-password"
+                placeholder="密码"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
                 aria-invalid={err ? true : undefined}
                 aria-describedby={err ? "login-error" : undefined}
               />
@@ -127,38 +138,31 @@ export function LoginForm() {
             </div>
           )}
           <button className="btn primary block" style={{ height: 50 }} disabled={busy} type="submit">
-            {busy ? "发送中…" : "发送验证码"}
+            {busy ? "登录中…" : "登录"}
+          </button>
+          <button
+            type="button"
+            className="btn block"
+            style={{ height: 44, marginTop: 8 }}
+            disabled={busy}
+            onClick={() => switchMode("forgot")}
+          >
+            忘记密码 / 首次设置密码
           </button>
         </form>
       ) : (
-        <form onSubmit={verify}>
+        <form onSubmit={sendReset}>
           <div className="card">
-            <div className="field" style={{ paddingBottom: 6 }}>
-              <span className="label">邮箱</span>
-              <span style={{ flex: 1, color: "var(--text-2)", fontSize: 14 }}>{email}</span>
-              <button
-                type="button"
-                style={{ color: "var(--blue)", fontSize: 13 }}
-                onClick={() => {
-                  setStep("email");
-                  setCode("");
-                  setErr("");
-                }}
-              >
-                修改
-              </button>
-            </div>
             <label className="field">
-              <span className="label">验证码</span>
+              <span className="label">邮箱</span>
               <input
-                ref={codeRef}
-                className="code-input"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={8}
-                placeholder="6 位数字"
-                value={code}
-                onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, ""))}
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                autoFocus
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 aria-invalid={err ? true : undefined}
                 aria-describedby={err ? "login-error" : undefined}
               />
@@ -170,36 +174,29 @@ export function LoginForm() {
               style={{ color: "var(--text-2)", fontSize: 13, margin: "10px 4px", lineHeight: 1.6 }}
             >
               {notice}
-              <br />
-              点邮件里的 <b>Sign in / 登录</b> 按钮就会自动回到这里完成登录。
-              如果邮件模板里包含 6 位验证码，也可以直接填在上面。
             </div>
           )}
           {err && (
             <div
               id="login-error"
               role="alert"
+              className="err"
               style={{ color: "var(--red)", fontSize: 13, margin: "10px 4px" }}
             >
               {err}
             </div>
           )}
-          <button
-            className="btn primary block"
-            style={{ height: 50, marginTop: 6 }}
-            disabled={busy}
-            type="submit"
-          >
-            {busy ? "验证中…" : "登录"}
+          <button className="btn primary block" style={{ height: 50 }} disabled={busy} type="submit">
+            {busy ? "发送中…" : "发送重置密码邮件"}
           </button>
           <button
             type="button"
             className="btn block"
             style={{ height: 44, marginTop: 8 }}
-            disabled={busy || countdown > 0}
-            onClick={() => sendCode()}
+            disabled={busy}
+            onClick={() => switchMode("password")}
           >
-            {countdown > 0 ? `${countdown}s 后重新发送` : "重新发送验证码"}
+            返回密码登录
           </button>
         </form>
       )}

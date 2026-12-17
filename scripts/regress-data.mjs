@@ -357,7 +357,8 @@ try {
     assert(ins.error && /row-level security|permission/i.test(ins.error.message), "客户端能写入凭据表");
     const upd = await db.from("integration_secrets").update({ data: { token: "hacked" } }).eq("provider", "regress").select();
     assert((upd.data ?? []).length === 0, "客户端改到了凭据");
-    const check = await admin.from("integration_secrets").select("data").eq("provider", "regress").single();
+    const check = await admin.from("integration_secrets").select("data").eq("owner_id", A.id).eq("provider", "regress").single();
+    if (check.error) throw check.error;
     assert(check.data.data.token === "secret", "凭据被篡改");
   });
 

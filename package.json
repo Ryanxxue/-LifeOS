@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "regress:data": "node scripts/regress-data.mjs",
+    "regress:health": "node scripts/regress-health-sync.mjs",
     "preview:mock": "node scripts/preview-mock.mjs"
   },
   "dependencies": {

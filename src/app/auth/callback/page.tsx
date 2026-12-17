@@ -27,8 +27,8 @@ export default function AuthCallbackPage() {
           setFailed(true);
           setMsg(
             /code verifier/i.test(error.message)
-              ? "登录链接是在另一个浏览器里打开的。请回到发验证码的那个浏览器再点一次，或在登录页重新发送。"
-              : "登录链接已失效，请重新发送验证码。",
+              ? "登录链接是在另一个浏览器里打开的。请回到发邮件的那个浏览器再点一次，或在登录页重新发送。"
+              : "登录链接已失效，请重新发送邮件。",
           );
           return;
         }
@@ -46,7 +46,7 @@ export default function AuthCallbackPage() {
         window.history.replaceState({}, "", `${url.pathname}${url.search}`);
         if (error && !cancelled) {
           setFailed(true);
-          setMsg("登录链接已失效，请重新发送登录邮件。");
+          setMsg("登录链接已失效，请重新发送邮件。");
           return;
         }
       }
@@ -68,7 +68,7 @@ export default function AuthCallbackPage() {
 
       if (!cancelled) {
         setFailed(true);
-        setMsg("没有拿到登录会话。请回到登录页重新发送登录邮件。");
+        setMsg("没有拿到登录会话。请回到登录页重新发送邮件。");
       }
     })();
 
