@@ -178,7 +178,7 @@ try {
     assert(h.hrv === 65 && h.steps === 3500, "manual 未覆盖");
     assert(h.field_sources?.hrv === "manual" && h.field_sources?.steps === "manual", "来源未更新");
     assert(h.field_sources?.training_load === "coros" && h.field_sources?.stress === "api", "其他字段丢失");
-    assert(h.source === "manual+coros+api", `行 source=${h.source}`);
+    assert(h.source === "manual+garmin+coros+api", `行 source=${h.source}`);
   });
   await step("同日多行按输入顺序逐行合并", async () => {
     const d = DAY(2);
@@ -289,7 +289,9 @@ try {
     );
     const j = await res.json();
     assert(res.status === 200 && j.ok, `HTTP ${res.status}: ${JSON.stringify(j)}`);
-    const row = (j.rows || []).find((r) => String(r.day).slice(0, 10) === d1);
+    const list = j.data || j.rows || [];
+    assert(list.length === 4, `回读天数=${list.length}，期望 4`);
+    const row = list.find((r) => String(r.day).slice(0, 10) === d1);
     assert(row, `回读缺少 ${d1}`);
     assert(row.hrv === 65 && row.steps === 3500, "回读值不对");
   });
