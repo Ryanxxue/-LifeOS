@@ -141,6 +141,15 @@ export function CalendarView() {
     ? focusDay
     : cells.find((c) => !c.out)?.day || cells[0]?.day || focusDay;
 
+  async function toggleHabit(habitId: number) {
+    try {
+      const r = await actions.toggleCheckin(habitId, selDay);
+      if (r === "queued") toast("已记在本机，联网后自动同步");
+    } catch (e) {
+      toast("保存失败：" + (e instanceof Error ? e.message : String(e)));
+    }
+  }
+
   return (
     <>
       <div className="head">
@@ -262,10 +271,7 @@ export function CalendarView() {
                   key={h.id}
                   className={"hhabit" + (on ? " on" : "")}
                   aria-pressed={on}
-                  onClick={async () => {
-                    const r = await actions.toggleCheckin(h.id, selDay);
-                    if (r === "queued") toast("已记在本机，联网后自动同步");
-                  }}
+                  onClick={() => toggleHabit(h.id)}
                 >
                   <span
                     className="hb"

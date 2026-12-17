@@ -4,11 +4,8 @@ import { createClient } from "@/lib/supabase/client";
 import { clearPending, pendingKey, setPending } from "./pending";
 import { lifeKey, useLifeCache } from "./use-life";
 import type {
-  Activity,
   Book,
   Checkin,
-  HealthDay,
-  Json,
   LifeData,
   Note,
   StudyPlan,
@@ -26,6 +23,20 @@ export function isDupError(e: unknown): boolean {
   return /duplicate|23505|unique/i.test(t);
 }
 
+/** 是否属于网络中断/超时；PostgREST 带 code 的错误是服务端明确拒绝。 */
+export function isNetworkError(e: unknown): boolean {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+  if (e && typeof e === "object") {
+    const code = (e as { code?: unknown }).code;
+    if (typeof code === "string" && code) return false;
+  }
+  if (e instanceof TypeError) return true;
+  const t = errText(e).toLowerCase();
+  return /failed to fetch|networkerror|network request failed|load failed|fetch failed|timeout|timed out|aborted|offline/.test(
+    t,
+  );
+}
+
 export function useActions() {
   const { user, qc, patch, invalidate } = useLifeCache();
   const supabase = createClient();
@@ -38,7 +49,10 @@ export function useActions() {
 
   async function toggleCheckin(habitId: number, day: string) {
     const data = qc.getQueryData<LifeData>(lifeKey(user.id));
-    const has = data?.checkins.some((c) => c.habit_id === habitId && c.day === day) ?? false;
+    const before = (data?.checkins ?? []).filter(
+      (c) => c.habit_id === habitId && c.day === day,
+    );
+    const has = before.length > 0;
     const target = !has;
     const tempId = -Date.now();
 
@@ -94,9 +108,20 @@ export function useActions() {
         invalidate();
         return "ok" as const;
       }
-      // 网络失败：保留乐观状态，记进本机队列，联网后重放。
-      setPending(habitId, day, target);
-      return "queued" as const;
+      if (isNetworkError(e)) {
+        // 网络失败：保留乐观状态，记进本机队列，联网后重放。
+        setPending(habitId, day, target);
+        return "queued" as const;
+      }
+      // 服务端明确拒绝：回滚乐观状态，把错误抛给调用方提示。
+      patch((d) => ({
+        ...d,
+        checkins: [
+          ...d.checkins.filter((c) => !(c.habit_id === habitId && c.day === day)),
+          ...before,
+        ],
+      }));
+      throw e;
     }
   }
 
@@ -362,57 +387,6 @@ export function useActions() {
     }
   }
 
-  async function upsertHealth(day: string, patchRow: Partial<HealthDay>) {
-    const r = await fetch("/api/health/manual", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ day, patch: patchRow }),
-    });
-    const j = await r.json();
-    if (!r.ok || !j.ok) throw new Error(j.error || "保存失败");
-    const row = j.row as HealthDay | null;
-    if (row) {
-      updateCache((d) => ({ ...d, health: { ...d.health, [day]: row } }));
-    }
-  }
-
-  async function upsertActivities(rows: (Partial<Activity> & { external_id: string; day: string })[]) {
-    if (!rows.length) return 0;
-    const { data, error } = await supabase
-      .from("activities")
-      .upsert(
-        rows.map((r) => ({ owner_id: user.id, ...r })),
-        { onConflict: "owner_id,external_id" },
-      )
-      .select();
-    if (error) throw error;
-    const saved = (data ?? []) as Activity[];
-    updateCache((d) => {
-      const byId = new Map(d.activities.map((a) => [a.external_id, a]));
-      for (const row of saved) byId.set(row.external_id, row);
-      return { ...d, activities: Array.from(byId.values()) };
-    });
-    return rows.length;
-  }
-
-  async function setKv(k: string, v: Json) {
-    const { error } = await supabase
-      .from("app_kv")
-      .upsert({ owner_id: user.id, k, v, updated_at: new Date().toISOString() }, { onConflict: "owner_id,k" });
-    if (error) throw error;
-    updateCache((d) => ({ ...d, kv: { ...d.kv, [k]: v } }));
-  }
-
-  async function getKv<T = Json>(k: string): Promise<T | null> {
-    const { data, error } = await supabase
-      .from("app_kv")
-      .select("v")
-      .eq("k", k)
-      .maybeSingle();
-    if (error) throw error;
-    return (data?.v as T) ?? null;
-  }
-
   async function flushPendingNow() {
     const { flushPending } = await import("./pending");
     return flushPending(supabase, user.id);
@@ -450,10 +424,6 @@ export function useActions() {
     softDeletePlan,
     restorePlan,
     toggleStudyLog,
-    upsertHealth,
-    upsertActivities,
-    setKv,
-    getKv,
     flushPendingNow,
     signOut,
   };

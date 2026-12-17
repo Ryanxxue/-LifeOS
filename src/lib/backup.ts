@@ -3,6 +3,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Book, Database, Habit, Json, Note, StudyPlan } from "./types";
 import { fetchAllRows } from "./data";
+import { MERGE_FIELDS } from "./sources/merge";
 
 type Client = SupabaseClient<Database>;
 
@@ -335,7 +336,8 @@ export async function importBackup(
     .map((h) => {
       const day = str(h.day)?.slice(0, 10);
       if (!day) return null;
-      return {
+      const source = str(h.source) || "import";
+      const base = {
         owner_id: userId,
         day,
         sleep_total: numOrNull(h.sleep_total),
@@ -347,8 +349,13 @@ export async function importBackup(
         stress: numOrNull(h.stress),
         training_load: numOrNull(h.training_load),
         steps: numOrNull(h.steps),
-        source: str(h.source) || "import",
+        source,
       };
+      const fieldSources: Record<string, string> = {};
+      for (const field of MERGE_FIELDS) {
+        if (base[field] !== null) fieldSources[field] = source;
+      }
+      return { ...base, field_sources: fieldSources };
     })
     .filter((x): x is NonNullable<typeof x> => Boolean(x));
   if (healthRows.length) {

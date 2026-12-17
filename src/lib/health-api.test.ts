@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   bearerToken,
   createHealthToken,
+  externalHealthSource,
   hashHealthToken,
   healthTokenId,
   isDayString,
@@ -81,6 +82,16 @@ describe("parseHealthPayload", () => {
     expect(r.source?.length).toBe(32);
   });
 
+  it("外部请求自报 manual/garmin/coros 会降级为 api", () => {
+    for (const src of ["manual", "Manual", "garmin", "coros", "garmin+coros"]) {
+      const r = parseHealthPayload({
+        source: src,
+        days: [{ day: "2026-12-14", hrv: 40 }],
+      });
+      expect(r.source).toBe("api");
+    }
+  });
+
   it("拒绝超过上限的批次", () => {
     const r = parseHealthPayload(
       Array.from({ length: 3 }, (_, i) => ({ day: `2026-12-0${i + 1}`, hrv: 40 })),
@@ -121,5 +132,18 @@ describe("token helpers", () => {
     expect(bearerToken(new Request("http://x", { headers: { authorization: `Bearer ${token}` } }))).toBe(token);
     expect(bearerToken(new Request("http://x", { headers: { "x-api-key": token } }))).toBe(token);
     expect(bearerToken(new Request("http://x", { headers: { authorization: "Bearer short" } }))).toBe(null);
+  });
+});
+
+describe("externalHealthSource", () => {
+  it("只允许低优先级来源名", () => {
+    expect(externalHealthSource("manual")).toBe("api");
+    expect(externalHealthSource("garmin")).toBe("api");
+    expect(externalHealthSource("coros")).toBe("api");
+    expect(externalHealthSource("garmin+coros")).toBe("api");
+    expect(externalHealthSource("apple-health")).toBe("apple-health");
+    expect(externalHealthSource("")).toBe("api");
+    expect(externalHealthSource(null)).toBe("api");
+    expect(externalHealthSource("bad source!")).toBe("badsource");
   });
 });

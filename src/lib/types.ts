@@ -72,6 +72,7 @@ export interface Database {
           training_load: number | null;
           steps: number | null;
           source: string;
+          field_sources: Json;
           updated_at: string;
         };
         Insert: {
@@ -88,6 +89,7 @@ export interface Database {
           training_load?: number | null;
           steps?: number | null;
           source?: string;
+          field_sources?: Json;
           updated_at?: string;
         };
         Update: Partial<Database["public"]["Tables"]["health_daily"]["Insert"]>;
@@ -247,6 +249,24 @@ export interface Database {
         Update: Partial<Database["public"]["Tables"]["app_kv"]["Insert"]>;
         Relationships: [];
       };
+      sync_state: {
+        Row: {
+          id: number;
+          owner_id: string;
+          k: string;
+          v: Json;
+          updated_at: string;
+        };
+        Insert: {
+          id?: number;
+          owner_id?: string;
+          k: string;
+          v?: Json;
+          updated_at?: string;
+        };
+        Update: Partial<Database["public"]["Tables"]["sync_state"]["Insert"]>;
+        Relationships: [];
+      };
       integration_secrets: {
         Row: {
           owner_id: string;
@@ -265,7 +285,12 @@ export interface Database {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      merge_health_rows: {
+        Args: { p_owner_id: string; p_rows: Json };
+        Returns: Record<string, unknown>[];
+      };
+    };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };
@@ -283,6 +308,7 @@ export type Note = T<"notes">["Row"];
 export type StudyPlan = T<"study_plans">["Row"];
 export type StudyLog = T<"study_logs">["Row"];
 export type AppKv = T<"app_kv">["Row"];
+export type SyncStateRow = T<"sync_state">["Row"];
 
 export type HealthField =
   | "sleep_total"
@@ -308,6 +334,7 @@ export interface LifeData {
   loadedAt: string;
   offline: boolean;
   warnings: string[];
+  truncated: string[];
 }
 
 export type CorosStatus = {

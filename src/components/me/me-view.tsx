@@ -337,6 +337,11 @@ export function MeView() {
             本次有 {data.warnings.length} 张表没读到最新数据：{data.warnings.join("、")}，显示的是本机缓存。
           </div>
         )}
+        {data.truncated.length > 0 && (
+          <div className="gfoot" style={{ color: "var(--orange)" }}>
+            {data.truncated.join("、")} 已达到读取上限，较早记录未加载。
+          </div>
+        )}
       </div>
 
       <div className="gtitle">

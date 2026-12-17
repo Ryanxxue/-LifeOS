@@ -157,6 +157,15 @@ export function TodayView() {
   const habitRows = habitsForDay(data, day);
   const streakDays = streak(data, pending);
 
+  async function toggleHabit(habitId: number) {
+    try {
+      const r = await actions.toggleCheckin(habitId, day);
+      if (r === "queued") toast("已记在本机，联网后自动同步");
+    } catch (e) {
+      toast("保存失败：" + (e instanceof Error ? e.message : String(e)));
+    }
+  }
+
   async function removeHabit(h: Habit) {
     const ok = await confirm({
       title: `删除「${h.name}」？`,
@@ -303,10 +312,7 @@ export function TodayView() {
                     className="habit-toggle"
                     aria-pressed={on}
                     aria-label={`${h.name}${on ? "，已完成" : ""}`}
-                    onClick={async () => {
-                      const r = await actions.toggleCheckin(h.id, day);
-                      if (r === "queued") toast("已记在本机，联网后自动同步");
-                    }}
+                    onClick={() => toggleHabit(h.id)}
                   >
                     <span
                       className="habit-ic"
@@ -355,10 +361,7 @@ export function TodayView() {
                         : { borderColor: tint(h.color, 0.35) }
                     }
                     aria-label={`${h.name}${on ? "，已完成" : ""}`}
-                    onClick={async () => {
-                      const r = await actions.toggleCheckin(h.id, day);
-                      if (r === "queued") toast("已记在本机，联网后自动同步");
-                    }}
+                    onClick={() => toggleHabit(h.id)}
                   >
                     <Icon name="check" size={16} />
                   </button>
@@ -392,10 +395,7 @@ export function TodayView() {
                         }
                       : undefined
                   }
-                  onClick={async () => {
-                    const r = await actions.toggleCheckin(h.id, day);
-                    if (r === "queued") toast("已记在本机，联网后自动同步");
-                  }}
+                  onClick={() => toggleHabit(h.id)}
                 >
                   <span
                     className="habit-ic"

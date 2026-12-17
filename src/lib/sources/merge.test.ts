@@ -137,6 +137,8 @@ describe("sourceLabel", () => {
     expect(sourceLabel("coros")).toBe("COROS");
     expect(sourceLabel("garmin+coros")).toBe("Garmin + COROS");
     expect(sourceLabel("apple-health")).toBe("apple-health");
+    expect(sourceLabel("manual")).toBe("手动");
+    expect(sourceLabel("manual+garmin+coros")).toBe("手动 + Garmin + COROS");
   });
 });
 

@@ -44,11 +44,22 @@ export function garminFieldUsable(field: keyof HealthPatch, value: number): bool
   }
 }
 
+const SOURCE_LABELS: Record<string, string> = {
+  manual: "手动",
+  garmin: "Garmin",
+  coros: "COROS",
+  api: "外部 API",
+  "health-api": "外部 API",
+};
+
+/** 行级 `source` 现在可能是字段级来源的组合（如 manual+garmin+coros）。 */
 export function sourceLabel(source: string | null | undefined): string {
-  if (source === "garmin") return "Garmin";
-  if (source === "coros") return "COROS";
-  if (source === "garmin+coros") return "Garmin + COROS";
-  return source || "";
+  const raw = String(source || "").trim();
+  if (!raw) return "";
+  return raw
+    .split("+")
+    .map((part) => SOURCE_LABELS[part.toLowerCase()] ?? part)
+    .join(" + ");
 }
 
 /**

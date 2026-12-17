@@ -1,7 +1,7 @@
 import type { Activity, Book, Habit, HealthDay, LifeData, Note, StudyPlan } from "./types";
 import { addDays, parseDay, today, weekStart } from "./date";
 import { pendingKey } from "./pending";
-import { mean, pearson, pValue } from "./stats";
+import { mean } from "./stats";
 
 export function activeHabits(data: LifeData): Habit[] {
   return data.habits.filter((h) => !h.archived);
@@ -198,46 +198,6 @@ export function weekReview(
     { k: "运动次数", cur: actN(thisDays), prev: actN(prevDays), fmt: (v) => `${v ?? 0} 次` },
     { k: "学习记录", cur: logN(thisDays), prev: logN(prevDays), fmt: (v) => `${v ?? 0} 次` },
   ];
-}
-
-const CORR_FIELDS: [keyof HealthDay, string][] = [
-  ["sleep_total", "睡眠时长"],
-  ["hrv", "HRV"],
-  ["resting_hr", "静息心率"],
-  ["training_load", "训练负荷"],
-  ["steps", "步数"],
-  ["stress", "压力"],
-];
-
-export function factorInsights(
-  data: LifeData,
-  pending: Record<string, boolean>,
-  days: string[],
-) {
-  return CORR_FIELDS.map(([field, label]) => {
-    const xs: number[] = [];
-    const ys: number[] = [];
-    for (const d of days) {
-      const h = data.health[d];
-      if (!h || h[field] === null || h[field] === undefined) continue;
-      const v = Number(h[field]);
-      if (!isFinite(v)) continue;
-      if (field === "sleep_total" && (v <= 0 || v > 16)) continue;
-      const next = addDays(d, 1);
-      const rate = rateOfDay(data, pending, next);
-      if (rate === null || !hasCheckins(data, next)) continue;
-      xs.push(v);
-      ys.push(rate);
-    }
-    const r = xs.length >= 3 ? pearson(xs, ys) : null;
-    return {
-      field,
-      label,
-      n: xs.length,
-      r,
-      p: r === null ? null : pValue(r, xs.length),
-    };
-  }).sort((a, b) => Math.abs(b.r || 0) - Math.abs(a.r || 0));
 }
 
 export function avgHealth(data: LifeData, days: string[], field: keyof HealthDay) {

@@ -5,6 +5,7 @@ import type { Database, Json } from "@/lib/types";
 import {
   asHealthTokenData,
   bearerToken,
+  externalHealthSource,
   hashHealthToken,
   healthTokenId,
   HEALTH_FIELDS,
@@ -125,8 +126,9 @@ export async function POST(req: NextRequest) {
     const owner = await resolveOwner(admin, token);
     if (!owner) return fail("令牌无效或已撤销", 401);
 
-    // 统一走 writeHealthRows：保留旧字段，并遵守 manual > Garmin > COROS > 外部 API 的来源优先级
-    const source = parsed.source || "api";
+    // 统一走 writeHealthRows：按字段保留旧值，并遵守 manual > Garmin > COROS > 外部 API。
+    // 外部令牌不能冒充 manual/garmin/coros，来源再兜底规范化一次。
+    const source = externalHealthSource(parsed.source || "api");
     const writeRows = parsed.rows.map((row) => {
       const values: Partial<Record<HealthField, number>> = {};
       for (const field of HEALTH_FIELDS) {

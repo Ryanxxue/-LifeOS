@@ -49,6 +49,7 @@ src/
     weread.ts              划线文本解析、书架响应解析
     backup.ts              导出 / 合并导入（兼容旧版备份）
 supabase/migrations/0001_init.sql
+supabase/migrations/0002_health_field_sources_sync_state.sql
 ```
 
 ---
@@ -56,7 +57,7 @@ supabase/migrations/0001_init.sql
 ## 一、建库（5 分钟）
 
 1. 打开 [supabase.com](https://supabase.com) → New project，记下 **Project URL** 和 **anon key**。
-2. 进入 **SQL Editor**，把 `supabase/migrations/0001_init.sql` 整段粘贴执行。
+2. 进入 **SQL Editor**，依次把 `supabase/migrations/0001_init.sql`、`supabase/migrations/0002_health_field_sources_sync_state.sql` 整段粘贴执行（老库补执行 0002 即可）。
 3. **Authentication → Providers → Email** 保持开启。Supabase 免费项目默认只发送**登录链接**（模板不可编辑），点邮件里的
    **Sign in / 登录** 按钮即可，会回到 `/auth/callback` 自动完成登录。
 
@@ -164,7 +165,8 @@ npm test           # vitest：日期/统计/微信读书/COROS 解析
 | `notes` | 书籍划线 | unique(owner, book, md5(content)) |
 | `study_plans` | 学习计划 | — |
 | `study_logs` | 学习打卡 | unique(owner, plan, day) |
-| `app_kv` | 同步诊断等非敏感 KV | unique(owner, k) |
+| `app_kv` | 非敏感 KV（客户端可读写；不再放同步锁与诊断） | unique(owner, k) |
+| `sync_state` | 服务端同步锁与同步诊断（service_role 写，客户端只读） | unique(owner, k) |
 
 另有 `integration_secrets`：**开启 RLS 但不建任何策略**，只有 service_role 能访问，用来存 COROS token、Garmin Personal API Key 与微信读书 Key。浏览器拿不到，导出备份也不包含。
 
@@ -172,6 +174,7 @@ npm test           # vitest：日期/统计/微信读书/COROS 解析
 
 - 所有删除都是软删除；「最近删除」可恢复，历史完成率不会被改写。
 - 每条写入都显式带 `owner_id`，并在返回后校验；未登录请求由 RLS 直接拒绝。
+- 健康数据字段级合并与来源优先级由 `merge_health_rows` 在单事务内完成；同步锁和诊断在客户端不可写的 `sync_state`。
 - `checkins` 用 `upsert(..., ignoreDuplicates)` 保证幂等；离线队列以「目标状态」重放，不会重复插入。
 - 打卡完成率 = 当天有效打卡项（考虑 `created_at` / `archived_at`）中已完成的比例；当天没有有效打卡项返回 `null`，不是 0%。
 
@@ -186,7 +189,8 @@ npm test           # vitest：日期/统计/微信读书/COROS 解析
 - 同一天同一字段：Garmin 有有效值就用 Garmin，否则用 COROS（Garmin 优先级更高）。
 - 来源优先级固定为 `manual > Garmin > COROS > 外部 API`；低优先级只能补空字段，不能覆盖高优先级已有值。
 - Garmin 的 0 步数、异常短睡眠、0 HRV 等会被视为「没测到」，不会覆盖 COROS 的有效值。
-- `source` 记录实际用到的源：`garmin`、`coros` 或 `garmin+coros`，今日/日历会显示来源。
+- 合并按字段进行，记录在每个字段的 `field_sources` 上；行级 `source` 是实际用到的来源组合（如 `manual+garmin+coros`），今日/日历会显示来源。
+- 合并写入走数据库函数 `merge_health_rows`（单事务 + 行锁），避免并发同步/手动写入互相覆盖。
 - 两个源都失败才整体报错；单个源失败或超时不会清空另一个源的数据。
 - 同时同步会加锁，第二个请求返回 409；8 秒内重复同步返回 429；单个源最多等 40 秒并真正 abort 底层请求。
 - 同步日期由前端传入本地 `today`，不再依赖 Vercel 的 UTC 日期。
@@ -221,7 +225,7 @@ queryDailyHealthData / querySleepOverview / querySleepHrv / queryRestingHeartRat
 / queryStressLevel / queryTrainingLoadAssessment / querySportRecords
 ```
 
-`create / update / upload / schedule` 之类会改 COROS 数据的工具**不会被调用**。解析失败的字段不会硬写，而是记进 `app_kv.sources_last_run`，在「同步诊断」里能看到原因。
+`create / update / upload / schedule` 之类会改 COROS 数据的工具**不会被调用**。解析失败的字段不会硬写，而是记进 `sync_state.sources_last_run`，在「同步诊断」里能看到原因（诊断文本与条数有上限，避免无限增长）。
 
 需要额外配置（一般不用改）：
 
@@ -256,7 +260,7 @@ curl -X POST https://lifeos-sandy-eight.vercel.app/api/health/sync \
   }'
 ```
 
-返回 `{ ok, written, skipped, errors }`。单次最多 1000 天，请求体上限 1 MB；`source` 不传时沿用原值。令牌只在生成时显示一次，服务端只存 SHA-256 哈希（`integration_secrets`，provider `health_api`），可随时在「我的」撤销。
+返回 `{ ok, written, skipped, errors }`。单次最多 1000 天，请求体上限 1 MB；`source` 不传时沿用原值；外部请求自报 `manual`、`garmin`、`coros` 等特权来源会降级为 `api`，不能覆盖设备或手动数据。令牌只在生成时显示一次，服务端只存 SHA-256 哈希（`integration_secrets`，provider `health_api`），可随时在「我的」撤销。
 
 > 同时连接 Garmin / COROS 时，设备同步会按 `manual > Garmin > COROS > 外部 API` 覆盖同一天同字段；外部 API 适合补设备没有的数据。
 

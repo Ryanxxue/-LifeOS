@@ -40,6 +40,19 @@ export const HEALTH_RANGES: Record<
 
 export type HealthInputRow = { day: string } & Partial<Record<HealthField, number>>;
 
+const PRIVILEGED_SOURCES = new Set(["manual", "garmin", "garmin+coros", "coros"]);
+
+/**
+ * 外部接口自报的 source 只能是低优先级来源。
+ * 特权来源（manual/garmin/coros）由服务端入口决定，调用方冒充时统一落回 api。
+ */
+export function externalHealthSource(raw: unknown): string {
+  const s = String(raw ?? "").trim().toLowerCase().slice(0, 32);
+  if (!s || PRIVILEGED_SOURCES.has(s)) return "api";
+  const clean = s.replace(/[^a-z0-9._+-]/g, "").slice(0, 32);
+  return clean || "api";
+}
+
 export interface ParsedHealth {
   rows: HealthInputRow[];
   errors: string[];
@@ -77,7 +90,7 @@ export function parseHealthPayload(input: unknown, maxRows = 1000): ParsedHealth
   } else if (input && typeof input === "object") {
     const root = input as Record<string, unknown>;
     if (typeof root.source === "string" && root.source.trim()) {
-      source = root.source.trim().slice(0, 32);
+      source = externalHealthSource(root.source);
     }
     const raw = root.days ?? root.data ?? root.rows ?? root.health;
     if (Array.isArray(raw)) list = raw;

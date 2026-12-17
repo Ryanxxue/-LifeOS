@@ -26,6 +26,7 @@ import {
   type MergedHealthRow,
 } from "./merge";
 import { writeHealthRows } from "./health-write";
+import { capItems, capLines, capText } from "./diag";
 
 type Admin = SupabaseClient<Database>;
 
@@ -122,11 +123,11 @@ function sourceGate(outer: AbortSignal | undefined, ms: number, label: string) {
   };
 }
 
-/** 用 app_kv 做每用户同步锁；函数崩溃留下的锁 2 分钟后可接管。 */
+/** 用 sync_state 做每用户同步锁（客户端只读）；函数崩溃留下的锁 2 分钟后可接管。 */
 async function acquireLock(admin: Admin, ownerId: string): Promise<string | null> {
   const id = randomUUID();
   const now = new Date().toISOString();
-  const insert = await admin.from("app_kv").insert({
+  const insert = await admin.from("sync_state").insert({
     owner_id: ownerId,
     k: LOCK_KEY,
     v: { id, at: now },
@@ -137,7 +138,7 @@ async function acquireLock(admin: Admin, ownerId: string): Promise<string | null
   }
 
   const { data } = await admin
-    .from("app_kv")
+    .from("sync_state")
     .select("v")
     .eq("owner_id", ownerId)
     .eq("k", LOCK_KEY)
@@ -148,13 +149,13 @@ async function acquireLock(admin: Admin, ownerId: string): Promise<string | null
 
   if (old.id) {
     await admin
-      .from("app_kv")
+      .from("sync_state")
       .delete()
       .eq("owner_id", ownerId)
       .eq("k", LOCK_KEY)
       .eq("v->>id", old.id);
   }
-  const retry = await admin.from("app_kv").insert({
+  const retry = await admin.from("sync_state").insert({
     owner_id: ownerId,
     k: LOCK_KEY,
     v: { id, at: now },
@@ -164,7 +165,7 @@ async function acquireLock(admin: Admin, ownerId: string): Promise<string | null
 
 async function releaseLock(admin: Admin, ownerId: string, id: string) {
   await admin
-    .from("app_kv")
+    .from("sync_state")
     .delete()
     .eq("owner_id", ownerId)
     .eq("k", LOCK_KEY)
@@ -352,36 +353,35 @@ async function runSync(
   const partial = writeErrors.length > 0;
   const ok = garmin.ok || coros.ok;
   const clean = ok && !partial;
+  const garminDiag = {
+    connected: garmin.connected,
+    ok: garmin.ok,
+    days: garmin.days,
+    error: garmin.error ? capText(garmin.error) : null,
+    issues: capLines(garmin.issues, 20),
+    log: capLines(garmin.log, 30),
+    auth: garmin.auth,
+  };
+  const corosDiag = {
+    connected: coros.connected,
+    ok: coros.ok,
+    days: coros.days,
+    error: coros.error ? capText(coros.error) : null,
+    warnings: capItems(coros.warnings, 20),
+    tools: capLines(coros.tools, 40, 120),
+    log: capLines(coros.log, 30),
+    auth: coros.auth,
+  };
   const diagnostics = {
     at,
     ok: clean,
     partial,
     days: write.written,
-    writeErrors,
-    sources: {
-      garmin: {
-        connected: garmin.connected,
-        ok: garmin.ok,
-        days: garmin.days,
-        error: garmin.error,
-        issues: garmin.issues,
-        log: garmin.log,
-        auth: garmin.auth,
-      },
-      coros: {
-        connected: coros.connected,
-        ok: coros.ok,
-        days: coros.days,
-        error: coros.error,
-        warnings: coros.warnings,
-        tools: coros.tools,
-        log: coros.log,
-        auth: coros.auth,
-      },
-    },
+    writeErrors: capLines(writeErrors, 20),
+    sources: { garmin: garminDiag, coros: corosDiag },
   };
 
-  await admin.from("app_kv").upsert(
+  await admin.from("sync_state").upsert(
     {
       owner_id: ownerId,
       k: "sources_last_run",
@@ -391,18 +391,18 @@ async function runSync(
     { onConflict: "owner_id,k" },
   );
 
-  await admin.from("app_kv").upsert(
+  await admin.from("sync_state").upsert(
     {
       owner_id: ownerId,
       k: "coros_last_run",
       v: {
         at,
         ok: coros.ok && !partial,
-        tools: coros.tools,
-        log: coros.log,
-        warnings: coros.warnings,
+        tools: corosDiag.tools,
+        log: corosDiag.log,
+        warnings: corosDiag.warnings,
         parsed: { healthDays: coros.days, activities: coros.activities.length },
-        writeErrors,
+        writeErrors: capLines(writeErrors, 20),
       } as unknown as Json,
       updated_at: at,
     },
@@ -425,7 +425,7 @@ async function runSync(
       ...coros.secret,
       last_sync: coros.ok && !partial ? at : coros.secret.last_sync || null,
       last_error: coros.error || firstWriteError,
-      last_warnings: coros.warnings,
+      last_warnings: corosDiag.warnings,
       last_run: diagnostics.sources.coros,
       needs_reconnect: coros.ok ? false : coros.auth,
     });
