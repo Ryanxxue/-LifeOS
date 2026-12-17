@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { appUrl } from "@/lib/supabase/config";
 import { Icon } from "@/components/ui/icon";
 
 type Mode = "password" | "forgot";
@@ -73,8 +74,10 @@ export function LoginForm() {
     setErr("");
     setNotice("");
     const supabase = createClient();
+    // 始终回到配置的正式地址：Vercel 部署别名不在 Supabase 白名单里，
+    // 否则邮件链接会被打回站点根路径，再被中间件跳到登录页。
     const { error } = await supabase.auth.resetPasswordForEmail(addr, {
-      redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
+      redirectTo: `${appUrl()}/auth/callback?next=/reset-password`,
     });
     setBusy(false);
     if (error) {

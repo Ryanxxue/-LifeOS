@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "@/components/ui/icon";
 
@@ -16,7 +15,6 @@ function mapError(msg: string): string {
 }
 
 export default function ResetPasswordPage() {
-  const router = useRouter();
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
@@ -41,8 +39,7 @@ export default function ResetPasswordPage() {
       setErr(mapError(error.message));
       return;
     }
-    router.replace("/today");
-    router.refresh();
+    window.location.replace("/today");
   }
 
   return (
