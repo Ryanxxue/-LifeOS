@@ -62,7 +62,7 @@ export type IconName = keyof typeof ICON_PATHS;
  */
 export const HABIT_ICON_PATHS = {
   check: '<path d="M9.6 17.2 4.8 12.4l1.9-1.9 2.9 2.9 7.7-7.7 1.9 1.9z"/>',
-  run: '<path d="M3 16.2c1.6 0 2.9-.5 3.9-1.6l1.5-1.5 1.4 1.4c.8.8 1.8 1.2 3 1.2h4.5a2.8 2.8 0 0 1 2.8 2.8v1.3H4.5A1.5 1.5 0 0 1 3 18.3z"/><path d="M6 9.2h2.4c.8 0 1.5.3 2.1.8l1.3 1.2-1.1 1.1-1.7-1.5c-.4-.4-1-.6-1.6-.6H6z"/>',
+  run: '<circle cx="14.8" cy="4.8" r="2.1"/><path d="M12.6 8.4l2.4.8 1.4 4.4M12.6 8.4l-2.8 3.4-2.8 1.2M14.4 13.6l-3 2.2-1.4 4.4M14.4 13.6l2.8 3.2 3.2.8" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>',
   book: '<path d="M11 5.1C9.4 3.9 7.2 3.3 4.6 3.3H3v14.3h1.8c2.4 0 4.4.7 6.2 1.9V5.1z"/><path d="M13 5.1c1.6-1.2 3.8-1.8 6.4-1.8H21v14.3h-1.8c-2.4 0-4.4.7-6.2 1.9V5.1z"/>',
   bed: '<path d="M3 6h2.2v12H3zM5 13.2h16V18h-2v-2.3H5z"/><path d="M6.4 8.6h5a2.6 2.6 0 0 1 2.6 2.6v2H6.4z"/><circle cx="18.2" cy="10.6" r="1.8"/>',
   drop: '<path d="M12 2.6c3.4 3.9 5.9 7 5.9 10.1a5.9 5.9 0 0 1-11.8 0c0-3.1 2.5-6.2 5.9-10.1z"/><path d="M9.3 13.8a2.7 2.7 0 0 0 2.7 2.7v1.5a4.2 4.2 0 0 1-4.2-4.2z" fill="#fff" opacity=".38"/>',
@@ -76,12 +76,12 @@ export const HABIT_ICON_PATHS = {
     '<path d="M12 2.6 13.8 8.4 19.6 10.2 13.8 12 12 17.8 10.2 12 4.4 10.2 10.2 8.4z"/><path d="M18.8 14.2l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" opacity=".8"/>',
   strength:
     '<rect x="2.6" y="9.4" width="3.2" height="5.2" rx="1.2"/><rect x="18.2" y="9.4" width="3.2" height="5.2" rx="1.2"/><rect x="5.8" y="7.4" width="3.4" height="9.2" rx="1.4"/><rect x="14.8" y="7.4" width="3.4" height="9.2" rx="1.4"/><rect x="8.8" y="10.7" width="6.4" height="2.6" rx="1.3"/>',
-  yoga: '<circle cx="12" cy="4.6" r="2.1"/><path d="M10.8 7.4h2.4v5h-2.4z"/><path d="M10.8 8.4 7.4 6.8 6.6 8.6l4.2 2z"/><path d="M13.2 8.4l3.4-1.6.8 1.8-4.2 2z"/><path d="M9 12.4h6l2.6 5h-2.4l-1.6-3-1.4 3H7.4z"/>',
-  walk: '<circle cx="13.4" cy="5" r="2.1"/><path d="M11.4 8.2h2l1.6 4 2.4 1.2-1 1.8-3-1.6-1.4-2.6-2.2 3-2.6 3.2-1.6-1.3 2.3-2.9z"/><path d="M12.4 14.6l1.8 1.2-1.4 4.8h-2l1.2-3.8z"/>',
+  yoga: '<circle cx="12" cy="4.6" r="2"/><path d="M12 8v5.2M12 9.2 7 6.6M12 9.2l5-2.6M12 13.2l-4.2 5M12 13.2l4.2 5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>',
+  walk: '<circle cx="12.8" cy="4.8" r="2"/><path d="M12.8 8.2v5.2M12.8 9.4l-2.6 2.4M12.8 9.4l2.4 1.8M12.8 13.4l-1.8 4.8M12.8 13.4l2.2 4.4" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>',
   sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.4M12 19.2v2.4M2.4 12h2.4M19.2 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   // 备用图标
   bike: '<circle cx="6" cy="16.4" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="16.4" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 16.4l3.5-6h5.2l-2.2 6M9.5 10.4h4.6l2.6 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.8 8.4l1.4-1.9h2.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
-  swim: '<circle cx="16.6" cy="6.4" r="2"/><path d="M2.6 13.6c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0 3 1 4.5 0M2.6 17.8c1.5-1 3-1 4.5 0s3 1 4.5 0 3-1 4.5 0 3 1 4.5 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  swim: '<circle cx="16.6" cy="6.4" r="2"/><path d="M3 13.8c1.4-.9 2.8-.9 4.2 0s2.8.9 4.2 0 2.8-.9 4.2 0 2.8.9 4.2 0M3 17.8c1.4-.9 2.8-.9 4.2 0s2.8.9 4.2 0 2.8-.9 4.2 0 2.8.9 4.2 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>',
   music:
     '<circle cx="7" cy="17" r="2.8"/><circle cx="17" cy="15" r="2.8"/><path d="M9.6 16.8V6.2l10-2v10.6h-1.8V6.4L9.6 8.3z"/>',
   code: '<path d="M8.6 6.4 3 12l5.6 5.6 1.9-1.9L6.8 12l3.7-3.7zM15.4 6.4l-1.9 1.9L17.2 12l-3.7 3.7 1.9 1.9L21 12z"/><path d="M13.6 5.2l-3.2 13.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',

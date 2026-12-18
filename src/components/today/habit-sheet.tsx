@@ -157,6 +157,16 @@ export function HabitSheet({
 
       <div className="gtitle" style={{ margin: "4px 20px 8px" }}>
         图标
+        <span
+          style={{
+            marginLeft: "auto",
+            color: "var(--text-3)",
+            fontWeight: 400,
+            fontSize: "var(--fs-caption)",
+          }}
+        >
+          {ICON_LABELS[icon] || ""}
+        </span>
       </div>
       <div
         style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "0 18px 14px" }}
@@ -168,6 +178,7 @@ export function HabitSheet({
             key={ic}
             type="button"
             aria-label={ICON_LABELS[ic] || ic}
+            title={ICON_LABELS[ic] || ic}
             aria-pressed={icon === ic}
             onClick={() => setIcon(ic)}
             style={{

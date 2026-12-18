@@ -107,9 +107,17 @@ export function TodayView() {
   if (isLoading) {
     return (
       <>
-        <div className="skeleton" style={{ height: 116, marginBottom: 10, marginTop: 6, borderRadius: "var(--r-lg)" }} />
-        <div className="skeleton" style={{ height: 120, marginBottom: 10 }} />
-        <div className="skeleton" style={{ height: 160 }} />
+        <div
+          className="skeleton"
+          style={{ height: 150, marginTop: 6, marginBottom: 14, borderRadius: "var(--r-lg)" }}
+        />
+        <div className="sk-deck">
+          <div className="skeleton sk-health" style={{ height: 250 }} />
+          <div className="skeleton sk-habits" style={{ height: 250 }} />
+          <div className="skeleton sk-card" style={{ height: 160 }} />
+          <div className="skeleton sk-card" style={{ height: 160 }} />
+          <div className="skeleton sk-card" style={{ height: 160 }} />
+        </div>
       </>
     );
   }
@@ -265,9 +273,6 @@ export function TodayView() {
       <div className="deck">
         <section className="deck-health card">
           <div className="gtitle">
-            <span className="sec-ic" aria-hidden="true">
-              <Icon name="sparkles" size={13} />
-            </span>
             <span>今日状态</span>
             <span
               className="num"
@@ -339,11 +344,6 @@ export function TodayView() {
             </button>
           </div>
 
-          {total > 0 && (
-            <div className="habit-progress" aria-hidden="true">
-              <i style={{ width: `${Math.round((done / total) * 100)}%` }} />
-            </div>
-          )}
         </div>
 
         {total === 0 ? (
@@ -465,9 +465,6 @@ export function TodayView() {
         {!editing && (
           <section className="deck-week card">
             <div className="gtitle">
-              <span className="sec-ic" aria-hidden="true">
-                <Icon name="calendar" size={13} />
-              </span>
               <span>本周</span>
               <span className="num" style={{ marginLeft: "auto" }}>
                 连续全勤 {streakDays} 天
@@ -505,12 +502,7 @@ export function TodayView() {
         {reading.length > 0 && (
           <section className="deck-read card">
             <div className="sec-head read-head">
-            <div className="read-title">
-              <span className="sec-ic" aria-hidden="true">
-                <Icon name="bookop" size={13} />
-              </span>
-              在读
-            </div>
+            <div className="read-title">在读</div>
             <Link href="/library" className="read-all">
               全部
               <Icon name="chev" size={12} />
@@ -545,11 +537,8 @@ export function TodayView() {
         {latest && (
           <section className="deck-act card">
             <div className="gtitle">
-            <span className="sec-ic" aria-hidden="true">
-              <Icon name="run" size={13} />
-            </span>
-            <span>最近运动</span>
-          </div>
+              <span>最近运动</span>
+            </div>
             <div className="rowbtn" style={{ cursor: "default" }}>
               <div className="icbox" style={{ background: "var(--green)" }}>
                 <Icon name={sportIcon(latest)} size={17} />
