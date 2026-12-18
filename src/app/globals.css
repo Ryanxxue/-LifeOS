@@ -3759,3 +3759,463 @@ html[data-theme="light"][data-glass="on"] .card.me-account {
       )
       border-box;
 }
+
+/* ============================================================
+   Cockpit 主题：石墨底 + 单一信号色 + 三环 Hero + 发丝卡片
+   参考 Linear / Vercel / Apple Fitness / Oura / Arc / Things
+   ============================================================ */
+
+:root {
+  --bg: #0a0b0e;
+  --bg-soft: #0e1014;
+  --card: #121419;
+  --card2: #181b22;
+  --card-hi: rgba(255, 255, 255, 0.04);
+  --side: #0c0e12;
+  --fill: rgba(255, 255, 255, 0.05);
+  --fill-2: rgba(255, 255, 255, 0.09);
+  --fill-3: rgba(255, 255, 255, 0.16);
+  --sep: rgba(255, 255, 255, 0.07);
+  --text: #f4f6f8;
+  --text-2: rgba(244, 246, 248, 0.66);
+  --text-3: rgba(244, 246, 248, 0.46);
+  --blue: #22d3ee;
+  --blue-btn: #06b6d4;
+  --blue-deep: #0891b2;
+  --blue-soft: rgba(34, 211, 238, 0.12);
+  --green: #34d399;
+  --red: #fb7185;
+  --orange: #fbbf24;
+  --indigo: #818cf8;
+  --pink: #f472b6;
+  --teal: #2dd4bf;
+  --purple: #a78bfa;
+  --nav: rgba(10, 11, 14, 0.72);
+  --scroll-thumb: rgba(255, 255, 255, 0.18);
+  --heat-1: rgba(34, 211, 238, 0.14);
+  --heat-2: rgba(34, 211, 238, 0.34);
+  --heat-3: rgba(34, 211, 238, 0.6);
+  --r: 18px;
+  --r-lg: 24px;
+  --r-in: 12px;
+  --elev-1: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 10px 30px rgba(0, 0, 0, 0.35);
+  --elev-bold: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 16px 40px rgba(0, 0, 0, 0.4);
+  --shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  --aurora-blue: rgba(34, 211, 238, 0.1);
+  --aurora-purple: rgba(167, 139, 250, 0.05);
+  --aurora-teal: rgba(45, 212, 191, 0.05);
+}
+:root[data-theme="light"] {
+  --bg: #f5f6f8;
+  --bg-soft: #eceef1;
+  --card: #ffffff;
+  --card2: #f2f4f7;
+  --card-hi: rgba(255, 255, 255, 0.8);
+  --side: #ffffff;
+  --fill: rgba(15, 23, 42, 0.05);
+  --fill-2: rgba(15, 23, 42, 0.09);
+  --fill-3: rgba(15, 23, 42, 0.16);
+  --sep: rgba(15, 23, 42, 0.08);
+  --text: #0b0d10;
+  --text-2: rgba(11, 13, 16, 0.66);
+  --text-3: rgba(11, 13, 16, 0.46);
+  --blue: #0e7490;
+  --blue-btn: #0891b2;
+  --blue-deep: #0e7490;
+  --blue-soft: rgba(8, 145, 178, 0.1);
+  --green: #059669;
+  --red: #e11d48;
+  --orange: #d97706;
+  --indigo: #6366f1;
+  --pink: #db2777;
+  --teal: #0d9488;
+  --purple: #8b5cf6;
+  --nav: rgba(245, 246, 248, 0.78);
+  --scroll-thumb: rgba(15, 23, 42, 0.2);
+  --heat-1: rgba(8, 145, 178, 0.12);
+  --heat-2: rgba(8, 145, 178, 0.3);
+  --heat-3: rgba(8, 145, 178, 0.55);
+  --elev-1: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 24px rgba(15, 23, 42, 0.06);
+  --elev-bold: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 12px 32px rgba(15, 23, 42, 0.08);
+  --shadow: 0 18px 44px rgba(15, 23, 42, 0.12);
+  --aurora-blue: rgba(8, 145, 178, 0.08);
+  --aurora-purple: rgba(139, 92, 246, 0.05);
+  --aurora-teal: rgba(13, 148, 136, 0.05);
+}
+
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(1100px 560px at 15% -10%, var(--aurora-blue), transparent 60%),
+    radial-gradient(900px 480px at 90% 0%, var(--aurora-purple), transparent 62%);
+  background-attachment: fixed;
+}
+
+/* 发丝描边卡片 */
+.card,
+.cal,
+.review,
+.mcell,
+.chartcard,
+.plan,
+.habit-grid {
+  border: 1px solid var(--sep);
+  border-radius: var(--r);
+  background: linear-gradient(180deg, var(--card-hi), transparent 42%), var(--card);
+  box-shadow: var(--elev-1);
+}
+html[data-glass="on"] .card:not(.hero),
+html[data-glass="on"] .cal,
+html[data-glass="on"] .review,
+html[data-glass="on"] .mcell,
+html[data-glass="on"] .chartcard,
+html[data-glass="on"] .plan,
+html[data-glass="on"] .habit-grid {
+  background: linear-gradient(180deg, var(--card-hi), transparent 42%),
+    color-mix(in srgb, var(--card) 86%, transparent);
+  border-color: color-mix(in srgb, var(--text) 10%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+}
+
+/* Hero：三环 + 大号日期 */
+.hero {
+  border: 1px solid var(--sep);
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(90% 160% at 0% 0%, color-mix(in srgb, var(--blue) 16%, transparent), transparent 58%),
+    linear-gradient(180deg, var(--card-hi), transparent 46%),
+    var(--card);
+  box-shadow: var(--elev-bold);
+  padding: 22px;
+  gap: 22px;
+}
+html[data-glass="on"] .hero {
+  background:
+    radial-gradient(90% 160% at 0% 0%, color-mix(in srgb, var(--blue) 18%, transparent), transparent 58%),
+    linear-gradient(180deg, var(--card-hi), transparent 46%),
+    color-mix(in srgb, var(--card) 84%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+.hero::after {
+  display: none;
+}
+.hero-ring {
+  width: 132px;
+  height: 132px;
+}
+.hero-ring::before {
+  display: none;
+}
+.hero-ring-c b {
+  font-size: 30px;
+  color: var(--text);
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+}
+.hero-date {
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+.hero-sub {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+.hero-chip {
+  background: var(--fill);
+  border: 1px solid var(--sep);
+  color: var(--text-2);
+}
+@media (max-width: 420px) {
+  .hero {
+    padding: 16px;
+    gap: 14px;
+  }
+  .hero-ring {
+    width: 108px;
+    height: 108px;
+  }
+  .hero-ring-c b {
+    font-size: 24px;
+  }
+  .hero-date {
+    font-size: 26px;
+  }
+}
+
+/* 导航 */
+.topbar {
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  border-bottom: 1px solid var(--sep);
+}
+.topbar::after {
+  display: none;
+}
+.topbar h1 {
+  color: var(--text);
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+  font-weight: 700;
+}
+html[data-glass="on"] .topbar {
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+}
+.iconbtn {
+  background: var(--fill);
+  border: 1px solid var(--sep);
+}
+.sidebar {
+  background: var(--side);
+  border-right: 1px solid var(--sep);
+}
+.sidebar .brand-mark {
+  background: linear-gradient(135deg, var(--blue), var(--blue-deep));
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--blue) 30%, transparent);
+}
+.side-link.on {
+  background: var(--blue-soft);
+  color: var(--blue);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 24%, transparent);
+}
+.side-link.on::before {
+  background: var(--blue);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--blue) 60%, transparent);
+}
+.tabbar {
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  border: 1px solid var(--sep);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+}
+html[data-glass="on"] .tabbar {
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+.tab.on {
+  background: var(--blue-soft);
+  color: var(--blue);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 26%, transparent);
+}
+.tab.on span {
+  color: var(--blue);
+}
+
+/* 按钮 / 分段 / 标签 */
+.btn {
+  border-radius: 12px;
+}
+.btn.primary {
+  background: var(--blue-btn);
+  color: #04141a;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--blue) 28%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+:root[data-theme="light"] .btn.primary {
+  color: #fff;
+}
+.seg button.on {
+  background: var(--blue-soft);
+  color: var(--blue);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 24%, transparent);
+}
+.pill {
+  background: var(--blue-soft);
+  border: 1px solid color-mix(in srgb, var(--blue) 24%, transparent);
+  color: var(--blue);
+}
+.pill.gray {
+  background: var(--fill);
+  border-color: transparent;
+  color: var(--text-2);
+}
+.pill.green {
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+  border-color: color-mix(in srgb, var(--green) 24%, transparent);
+  color: var(--green);
+}
+
+/* 区块标题 */
+.sec-ic {
+  background: var(--blue-soft);
+  color: var(--blue);
+  border: 1px solid color-mix(in srgb, var(--blue) 24%, transparent);
+  box-shadow: none;
+}
+.gtitle::before {
+  background: var(--blue);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--blue) 60%, transparent);
+}
+.read-all {
+  background: var(--blue-soft);
+  border-color: color-mix(in srgb, var(--blue) 24%, transparent);
+  color: var(--blue);
+}
+
+/* 健康数据卡：左侧信号条 */
+.hcell {
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--sep);
+  box-shadow: var(--elev-1);
+  padding-left: 16px;
+}
+.hcell::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--hc, var(--blue));
+  opacity: 0.85;
+}
+.hcell .hv {
+  color: var(--text);
+}
+.hcell .hl svg {
+  filter: none;
+}
+
+/* 打卡：克制底色 + 主色图标 */
+.habit-tile {
+  background: color-mix(in srgb, var(--hc, var(--blue)) 6%, var(--card));
+  border: 1px solid var(--sep);
+  box-shadow: var(--elev-1);
+}
+.habit-tile.done {
+  background: color-mix(in srgb, var(--hc) 14%, var(--card));
+  border-color: color-mix(in srgb, var(--hc) 30%, transparent);
+  box-shadow: var(--elev-1);
+}
+.habit-tile.done .habit-ic {
+  background: var(--hc);
+  color: #fff;
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--hc) 35%, transparent);
+}
+.habit-tile-check.on {
+  background: var(--hc);
+  border-color: transparent;
+}
+.habit-item.done {
+  background: color-mix(in srgb, var(--hc) 10%, transparent);
+}
+.habit-item.done .habit-ic {
+  background: var(--hc);
+  color: #fff;
+}
+.habit-check.on {
+  background: var(--hc);
+  border-color: transparent;
+}
+.habit-progress i {
+  background: linear-gradient(90deg, var(--blue), var(--green));
+}
+.habit-add {
+  background: var(--blue-btn);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--blue) 30%, transparent);
+}
+
+/* 趋势指标 */
+.mcell {
+  background: var(--card);
+  border: 1px solid var(--sep);
+}
+.mcell .v {
+  color: var(--text);
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+  font-size: 30px;
+}
+.mcell .v span {
+  color: var(--text-2);
+  -webkit-text-fill-color: var(--text-2);
+}
+.mcell .k {
+  letter-spacing: 0.04em;
+}
+
+/* 日历热力 */
+.cal-cell.l1 {
+  background: var(--heat-1);
+  color: var(--text);
+}
+.cal-cell.l2 {
+  background: var(--heat-2);
+  color: #fff;
+}
+.cal-cell.l3 {
+  background: var(--heat-3);
+  color: #fff;
+}
+.cal-cell.l4 {
+  background: var(--blue);
+  color: #04141a;
+  font-weight: 700;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--blue) 35%, transparent);
+}
+:root[data-theme="light"] .cal-cell.l4 {
+  color: #fff;
+}
+:root[data-theme="light"] .cal-cell.l2,
+:root[data-theme="light"] .cal-cell.l3 {
+  color: var(--text);
+}
+.cal-cell.sel {
+  box-shadow: 0 0 0 2px var(--blue), 0 8px 18px color-mix(in srgb, var(--blue) 35%, transparent);
+}
+
+/* 书籍 / 计划 / 我的 / 登录 */
+.plan-pct {
+  color: var(--blue);
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+}
+.cover-done {
+  background: var(--green);
+}
+.card.me-account {
+  background:
+    radial-gradient(120% 180% at 0% 0%, color-mix(in srgb, var(--blue) 14%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--card-hi), transparent 46%),
+    var(--card);
+  border: 1px solid var(--sep);
+}
+html[data-glass="on"] .card.me-account {
+  background:
+    radial-gradient(120% 180% at 0% 0%, color-mix(in srgb, var(--blue) 16%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--card-hi), transparent 46%),
+    color-mix(in srgb, var(--card) 86%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+}
+.sw.on {
+  background: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 18%, transparent);
+}
+.login .brand {
+  background: linear-gradient(135deg, var(--blue), var(--blue-deep));
+  box-shadow: 0 16px 40px color-mix(in srgb, var(--blue) 35%, transparent);
+}
+.login h1 {
+  color: var(--text);
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  -webkit-text-fill-color: currentColor;
+}
+.login::before {
+  background:
+    radial-gradient(420px 420px at 20% 20%, color-mix(in srgb, var(--blue) 22%, transparent), transparent 65%),
+    radial-gradient(460px 460px at 85% 15%, color-mix(in srgb, var(--indigo) 16%, transparent), transparent 65%);
+}

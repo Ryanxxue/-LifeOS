@@ -157,6 +157,65 @@ export function Ring({
   );
 }
 
+export function ActivityRings({
+  rings,
+  size = 132,
+  stroke = 10,
+  gap = 5,
+  label,
+}: {
+  rings: { value: number; color: string; label: string }[];
+  size?: number;
+  stroke?: number;
+  gap?: number;
+  label?: string;
+}) {
+  const cx = size / 2;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      role="img"
+      aria-label={
+        label ?? rings.map((r) => `${r.label} ${Math.round(Math.max(0, Math.min(1, r.value)) * 100)}%`).join("，")
+      }
+    >
+      {rings.map((r, i) => {
+        const radius = (size - stroke) / 2 - i * (stroke + gap);
+        const c = 2 * Math.PI * radius;
+        const v = Math.max(0, Math.min(1, r.value));
+        return (
+          <g key={r.label}>
+            <circle
+              cx={cx}
+              cy={cx}
+              r={radius}
+              fill="none"
+              stroke={r.color}
+              strokeOpacity={0.16}
+              strokeWidth={stroke}
+            />
+            <circle
+              className="ring-fill"
+              cx={cx}
+              cy={cx}
+              r={radius}
+              fill="none"
+              stroke={r.color}
+              strokeWidth={stroke}
+              strokeLinecap="round"
+              strokeDasharray={c}
+              strokeDashoffset={c * (1 - v)}
+              transform={`rotate(-90 ${cx} ${cx})`}
+            />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 export interface ChartSeries {
   label: string;
   color: string;

@@ -20,7 +20,7 @@ import {
 } from "@/lib/metrics";
 import { duration, fmtCN, fmtCNWeek, fmtClock, lastDays, today } from "@/lib/date";
 import { coverOf } from "@/lib/cover";
-import { Ring, Spark } from "@/components/charts";
+import { ActivityRings, Spark } from "@/components/charts";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
@@ -151,6 +151,13 @@ export function TodayView() {
   const habitRows = habitsForDay(data, day);
   const streakDays = streak(data, pending);
   const pct = total > 0 ? done / total : 0;
+  const sleepHours = health?.sleep_total != null ? Number(health.sleep_total) : null;
+  const stepsCount = health?.steps != null ? Number(health.steps) : null;
+  const rings = [
+    { value: pct, color: "var(--blue)", label: "打卡" },
+    { value: sleepHours != null ? Math.min(1, sleepHours / 8) : 0, color: "var(--indigo)", label: "睡眠" },
+    { value: stepsCount != null ? Math.min(1, stepsCount / 8000) : 0, color: "var(--green)", label: "步数" },
+  ];
   const trendDays = lastDays(7);
   const sparkOf = (key: string) =>
     trendDays.map((d) => {
@@ -198,18 +205,14 @@ export function TodayView() {
 
       <section className="hero card" aria-label="今日概览">
         <div className="hero-ring">
-          <Ring
-            value={pct}
-            size={82}
-            stroke={9}
-            colors={
-              total > 0 && done >= total
-                ? ["var(--green)", "var(--teal)"]
-                : ["var(--blue)", "var(--purple)"]
-            }
+          <ActivityRings
+            rings={rings}
+            size={132}
+            stroke={10}
+            gap={5}
             label={
               total > 0
-                ? `今日打卡完成 ${done}/${total}，完成度 ${Math.round(pct * 100)}%`
+                ? `今日打卡完成 ${done}/${total}，睡眠 ${sleepHours != null ? sleepHours.toFixed(1) : "暂无"} 小时，步数 ${stepsCount != null ? Math.round(stepsCount) : "暂无"}`
                 : "今日还没有打卡项"
             }
           />
