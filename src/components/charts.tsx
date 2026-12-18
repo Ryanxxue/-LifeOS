@@ -77,6 +77,50 @@ export function Spark({
   );
 }
 
+export function Ring({
+  value,
+  size = 76,
+  stroke = 8,
+  color = "var(--blue)",
+  track = "var(--fill)",
+  label,
+}: {
+  value: number;
+  size?: number;
+  stroke?: number;
+  color?: string;
+  track?: string;
+  label?: string;
+}) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const v = Math.max(0, Math.min(1, value));
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox={`0 0 ${size} ${size}`}
+      role="img"
+      aria-label={label ?? `${Math.round(v * 100)}%`}
+    >
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
+      <circle
+        className="ring-fill"
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke={color}
+        strokeWidth={stroke}
+        strokeLinecap="round"
+        strokeDasharray={c}
+        strokeDashoffset={c * (1 - v)}
+        transform={`rotate(-90 ${size / 2} ${size / 2})`}
+      />
+    </svg>
+  );
+}
+
 export interface ChartSeries {
   label: string;
   color: string;

@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { bindPendingUser, flushPending } from "@/lib/pending";
+import { useLifeData } from "@/lib/use-life";
 import { Icon, type IconName } from "./ui/icon";
 import { useTheme } from "./ui/theme";
 import { useUser } from "./user-context";
@@ -31,6 +32,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const user = useUser();
   const { theme, toggleTheme } = useTheme();
   const qc = useQueryClient();
+  const { data } = useLifeData();
+  const lastRun = (data?.kv["sources_last_run"] || data?.kv["coros_last_run"]) as
+    | { at?: string; ok?: boolean; partial?: boolean }
+    | undefined;
+  const syncState =
+    !data || data.offline || !lastRun?.at
+      ? "off"
+      : lastRun.ok === false || lastRun.partial
+        ? "err"
+        : "ok";
 
   useEffect(() => {
     bindPendingUser(user.id);
@@ -76,6 +87,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             );
           })}
         </nav>
+        <div className="side-foot">
+          LifeOS · 个人生活面板
+          <br />
+          数据保存在你的 Supabase
+        </div>
       </aside>
 
       <div className="main">
@@ -91,8 +107,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               >
                 <Icon name={theme === "dark" ? "sun" : "moon"} size={17} />
               </button>
-              <Link href="/me" className="iconbtn" aria-label="我的" title="我的">
+              <Link
+                href="/me"
+                className="iconbtn avatar-btn"
+                aria-label={
+                  syncState === "err"
+                    ? "我的，数据源同步异常"
+                    : syncState === "ok"
+                      ? "我的，数据源正常"
+                      : "我的"
+                }
+                title="我的"
+              >
                 <span style={{ fontSize: 13, fontWeight: 600 }}>{initial}</span>
+                <span className={"avatar-dot " + syncState} aria-hidden="true" />
               </Link>
             </div>
           </div>

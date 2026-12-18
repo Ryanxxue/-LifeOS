@@ -51,10 +51,7 @@ export function LibraryView() {
   if (isLoading) {
     return (
       <>
-        <div className="head">
-          <h2>阅读与学习</h2>
-        </div>
-        <div className="skeleton" style={{ height: 40, width: 160, marginBottom: 16 }} />
+        <div className="skeleton" style={{ height: 40, width: 160, marginBottom: 16, marginTop: 6 }} />
         <div className="skeleton" style={{ height: 240 }} />
       </>
     );
@@ -64,7 +61,7 @@ export function LibraryView() {
     return (
       <div className="card pad" style={{ marginTop: 20 }}>
         <div style={{ fontWeight: 600, marginBottom: 6 }}>没有加载出来</div>
-        <div style={{ color: "var(--text-2)", fontSize: 13.5 }}>
+        <div style={{ color: "var(--text-2)", fontSize: "var(--fs-sm)" }}>
           {error instanceof Error ? error.message : "请检查网络。"}
         </div>
         <button className="btn primary" style={{ marginTop: 14 }} onClick={() => refetch()}>
@@ -92,17 +89,13 @@ export function LibraryView() {
 
   return (
     <>
-      <div className="head">
-        <h2>阅读与学习</h2>
-      </div>
-
       <div
         style={{
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           gap: 10,
-          margin: "4px 0 14px",
+          margin: "8px 0 14px",
         }}
       >
         <Segmented
@@ -176,6 +169,7 @@ export function LibraryView() {
                       style={{ background: `linear-gradient(155deg, ${ca}, ${cb})` }}
                     >
                       <div className="ct">{b.title}</div>
+                      {done && <span className="cover-done">已读完</span>}
                       {!done && pr > 0 && (
                         <span className="cover-prog" aria-hidden="true">
                           <i style={{ width: `${pr}%` }} />
@@ -223,6 +217,8 @@ export function LibraryView() {
                 const logged = data.logs.some(
                   (l) => l.plan_id === p.id && String(l.day).slice(0, 10) === day,
                 );
+                const barColor =
+                  pct >= 100 ? "var(--green)" : pct >= 50 ? "var(--blue)" : "var(--orange)";
                 return (
                   <div className="plan" key={p.id}>
                     <div className="plan-top">
@@ -236,7 +232,7 @@ export function LibraryView() {
                       <div className="plan-pct">{pct}%</div>
                     </div>
                     <div className="bar">
-                      <i style={{ width: `${pct}%` }} />
+                      <i style={{ width: `${pct}%`, background: barColor }} />
                     </div>
                     <div className="plan-foot">
                       <div>
@@ -246,7 +242,7 @@ export function LibraryView() {
                         <button
                           className="pill"
                           disabled={logged}
-                          style={logged ? { opacity: 0.45 } : undefined}
+                          style={logged ? { opacity: 0.55 } : undefined}
                           onClick={async () => {
                             try {
                               await actions.toggleStudyLog(p.id, day);
@@ -255,7 +251,14 @@ export function LibraryView() {
                             }
                           }}
                         >
-                          {logged ? "今天已记" : "记一次"}
+                          {logged ? (
+                            <>
+                              <Icon name="check" size={12} />
+                              今天已记
+                            </>
+                          ) : (
+                            "记一次"
+                          )}
                         </button>
                         <button
                           className="pill gray"

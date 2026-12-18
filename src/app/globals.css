@@ -1,14 +1,18 @@
 ﻿@import "tailwindcss";
 
 /* ============================================================
-   LifeOS 璁捐绯荤粺
-   鏆楄壊涓洪粯璁わ紱--bg 绾粦銆佸崱鐗?14~16px 鍦嗚锛岄珮浜壊娌跨敤 iOS 璋冭壊鏉裤€?   ============================================================ */
+   LifeOS 设计系统
+   暗色为默认；--bg 纯黑、卡片 14~16px 圆角，高亮色沿用 iOS 调色板。   ============================================================ */
 
 :root {
   --bg: #000000;
+  --bg-glow:
+    radial-gradient(1100px 520px at 50% -12%, rgba(10, 132, 255, 0.14), transparent 68%),
+    radial-gradient(820px 420px at 100% 0%, rgba(94, 92, 230, 0.08), transparent 70%);
   --bg-soft: #0b0b0d;
   --card: #1c1c1e;
   --card2: #2c2c2e;
+  --card-hi: rgba(255, 255, 255, 0.05);
   --side: #141416;
   --fill: rgba(120, 120, 128, 0.2);
   --fill-2: rgba(120, 120, 128, 0.32);
@@ -16,9 +20,10 @@
   --sep: rgba(84, 84, 88, 0.55);
   --text: #ffffff;
   --text-2: rgba(235, 235, 245, 0.62);
-  --text-3: rgba(235, 235, 245, 0.56);
+  --text-3: rgba(235, 235, 245, 0.58);
   --blue: #0a84ff;
   --blue-btn: #0a6fd8;
+  --blue-deep: #0b5fd0;
   --green: #30d158;
   --red: #ff453a;
   --orange: #ff9f0a;
@@ -31,25 +36,37 @@
   --heat-2: rgba(10, 132, 255, 0.42);
   --heat-3: rgba(10, 132, 255, 0.68);
   --nav: rgba(0, 0, 0, 0.62);
+  --scroll-thumb: rgba(120, 120, 128, 0.45);
   --r: 16px;
+  --r-lg: 20px;
   --r-in: 10px;
   --fs-page: 20px;
   --fs-display: 30px;
   --fs-section: 17px;
   --fs-row: 15px;
-  --fs-body: 15px;
+  --fs-body: 16px;
+  --fs-sm: 14px;
   --fs-caption: 12.5px;
-  --fs-micro: 11px;
+  --fs-micro: 12px;
+  --dur-fast: 0.14s;
+  --dur-base: 0.24s;
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
   --safe-b: env(safe-area-inset-bottom, 0px);
+  --elev-1: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 12px 32px rgba(0, 0, 0, 0.28);
+  --elev-hover: 0 16px 38px rgba(0, 0, 0, 0.4);
   --shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
   color-scheme: dark;
 }
 
 :root[data-theme="light"] {
   --bg: #f2f2f7;
+  --bg-glow:
+    radial-gradient(1100px 520px at 50% -12%, rgba(0, 122, 255, 0.1), transparent 68%),
+    radial-gradient(820px 420px at 100% 0%, rgba(94, 92, 230, 0.06), transparent 70%);
   --bg-soft: #e9e9ee;
   --card: #ffffff;
   --card2: #f4f4f7;
+  --card-hi: rgba(255, 255, 255, 0.6);
   --side: #ffffff;
   --fill: rgba(120, 120, 128, 0.1);
   --fill-2: rgba(120, 120, 128, 0.18);
@@ -57,9 +74,10 @@
   --sep: rgba(60, 60, 67, 0.14);
   --text: #000000;
   --text-2: rgba(60, 60, 67, 0.78);
-  --text-3: rgba(60, 60, 67, 0.75);
+  --text-3: rgba(60, 60, 67, 0.78);
   --blue: #0066d6;
   --blue-btn: #005fbf;
+  --blue-deep: #0052b3;
   --green: #1a7f37;
   --red: #d70015;
   --orange: #9a5b00;
@@ -72,6 +90,9 @@
   --heat-2: rgba(0, 122, 255, 0.4);
   --heat-3: rgba(0, 122, 255, 0.72);
   --nav: rgba(242, 242, 247, 0.72);
+  --scroll-thumb: rgba(60, 60, 67, 0.28);
+  --elev-1: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 10px 28px rgba(30, 30, 40, 0.06);
+  --elev-hover: 0 14px 34px rgba(30, 30, 40, 0.1);
   --shadow: 0 18px 50px rgba(30, 30, 40, 0.16);
   color-scheme: light;
 }
@@ -92,17 +113,15 @@ body {
   font-family:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC",
     "Helvetica Neue", "Microsoft YaHei", Arial, sans-serif;
-  background: var(--bg);
+  background-color: var(--bg);
+  background-image: var(--bg-glow);
+  background-attachment: fixed;
   color: var(--text);
   font-size: var(--fs-body);
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
-  transition: background 0.25s, color 0.25s;
-}
-
-:root[data-theme="light"] body {
-  background: var(--bg);
+  transition: background-color 0.25s, color 0.25s;
 }
 
 button {
@@ -140,7 +159,8 @@ svg {
 :focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 8px;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--blue) 24%, transparent);
 }
 
 ::selection {
@@ -154,7 +174,35 @@ svg {
   scrollbar-width: none;
 }
 
-/* ---------------- 楠ㄦ灦 ---------------- */
+/* 桌面端细滚动条 */
+@media (min-width: 900px) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scroll-thumb) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 8px;
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .rail::-webkit-scrollbar {
+    display: block;
+    height: 6px;
+  }
+  .rail {
+    padding-bottom: 10px;
+  }
+}
+
+/* ---------------- 骨架 ---------------- */
 
 .app {
   min-height: 100dvh;
@@ -174,7 +222,7 @@ svg {
   flex: 1;
 }
 
-/* ---------------- 椤舵爮 / 渚ф爮 / 搴曟爮 ---------------- */
+/* ---------------- 顶栏 / 侧栏 / 底栏 ---------------- */
 
 .topbar {
   position: sticky;
@@ -330,7 +378,7 @@ html[data-glass="off"] .tabbar {
     width: 34px;
     height: 34px;
     border-radius: 10px;
-    background: linear-gradient(150deg, var(--blue), #0b5fd0);
+    background: linear-gradient(150deg, var(--blue), var(--blue-deep));
     display: grid;
     place-items: center;
     color: #fff;
@@ -374,21 +422,7 @@ html[data-glass="off"] .tabbar {
   }
 }
 
-/* ---------------- 閫氱敤 ---------------- */
-
-.head {
-  padding: 16px 0 6px;
-}
-
-.head .date {
-  color: var(--text-3);
-  font-size: var(--fs-caption);
-  letter-spacing: 0.03em;
-}
-
-.head h2 {
-  display: none;
-}
+/* ---------------- 通用 ---------------- */
 
 .card {
   background: var(--card);
@@ -535,7 +569,7 @@ html[data-glass="off"] .tabbar {
   padding: 18px;
 }
 
-/* ---------------- 鎸夐挳 / 鏍囩 ---------------- */
+/* ---------------- 按钮 / 标签 ---------------- */
 
 .btn {
   display: inline-flex;
@@ -783,7 +817,7 @@ html[data-glass="off"] .tabbar {
   white-space: pre;
 }
 
-/* ---------------- 琛ㄥ崟 ---------------- */
+/* ---------------- 表单 ---------------- */
 
 .field {
   display: flex;
@@ -840,7 +874,7 @@ html[data-glass="off"] .tabbar {
   font-size: 16px;
 }
 
-/* ---------------- 鍋ュ悍鏁版嵁 ---------------- */
+/* ---------------- 健康数据 ---------------- */
 
 .health-grid {
   display: grid;
@@ -899,7 +933,7 @@ html[data-glass="off"] .tabbar {
   opacity: 0.5;
 }
 
-/* ---------------- 鎵撳崱 ---------------- */
+/* ---------------- 打卡 ---------------- */
 
 .habit-row {
   display: flex;
@@ -1023,7 +1057,7 @@ html[data-glass="off"] .tabbar {
   color: #fff;
 }
 
-/* ---------------- 鍛ㄥ洖椤?---------------- */
+/* ---------------- 周回顾 ---------------- */
 
 .review {
   background: var(--card);
@@ -1096,7 +1130,7 @@ html[data-glass="off"] .tabbar {
   color: var(--red) !important;
 }
 
-/* ---------------- 涔︾睄 ---------------- */
+/* ---------------- 书籍 ---------------- */
 
 .shelf-tools {
   display: flex;
@@ -1221,7 +1255,7 @@ html[data-glass="off"] .tabbar {
   flex: none;
 }
 
-/* ---------------- 璁″垝 ---------------- */
+/* ---------------- 计划 ---------------- */
 
 .plan {
   background: var(--card);
@@ -1280,7 +1314,7 @@ html[data-glass="off"] .tabbar {
   color: var(--text-3);
 }
 
-/* ---------------- 鏃ュ巻 ---------------- */
+/* ---------------- 日历 ---------------- */
 
 .cal {
   background: var(--card);
@@ -1436,7 +1470,7 @@ html[data-glass="off"] .tabbar {
   gap: 3px;
 }
 
-/* ---------------- 鍥捐〃 ---------------- */
+/* ---------------- 图表 ---------------- */
 
 .metric{
   display: grid;
@@ -1526,7 +1560,7 @@ html[data-glass="off"] .tabbar {
   border-radius: 2px;
 }
 
-/* ---------------- 寮瑰眰 ---------------- */
+/* ---------------- 弹层 ---------------- */
 
 .sheet-backdrop {
   position: fixed;
@@ -1681,7 +1715,7 @@ html[data-glass="off"] .tabbar {
   margin: -11px -10px -11px 0;
 }
 
-/* ---------------- 寮€鍏?---------------- */
+/* ---------------- 开关 ---------------- */
 
 .sw {
   width: 48px;
@@ -1722,7 +1756,7 @@ html[data-glass="off"] .tabbar {
   transform: translateX(19px);
 }
 
-/* ---------------- 鐧诲綍 ---------------- */
+/* ---------------- 登录 ---------------- */
 
 .login {
   min-height: 100dvh;
@@ -1738,7 +1772,7 @@ html[data-glass="off"] .tabbar {
   width: 62px;
   height: 62px;
   border-radius: 15px;
-  background: linear-gradient(160deg, var(--blue), #0b5fd0);
+  background: linear-gradient(160deg, var(--blue), var(--blue-deep));
   display: grid;
   place-items: center;
   color: #fff;
@@ -1779,7 +1813,7 @@ html[data-glass="off"] .tabbar {
   font-size: 22px !important;
 }
 
-/* ---------------- 鍏跺畠 ---------------- */
+/* ---------------- 其它 ---------------- */
 
 .freshness {
   display: flex;
@@ -1845,7 +1879,7 @@ html[data-glass="on"] .review {
   background: color-mix(in srgb, var(--card) 94%, transparent);
 }
 
-/* ---------------- 妗岄潰瀹藉睆 ---------------- */
+/* ---------------- 桌面宽屏 ---------------- */
 @media (min-width: 900px) {
   .main {
     margin-left: 232px;
@@ -2129,10 +2163,6 @@ html[data-glass="on"] .review {
     font-size: var(--fs-page);
   }
 
-  .head {
-    padding: 10px 0 2px;
-  }
-
   .gtitle {
     margin: 20px 0 8px;
   }
@@ -2360,4 +2390,382 @@ html[data-glass="on"] .review {
   display: block;
   height: 100%;
   background: rgba(255, 255, 255, 0.92);
+}
+
+/* ============================================================
+   设计评审优化：质感 / Hero / 组件微调
+   ============================================================ */
+
+/* 卡片与表单容器：统一顶高光 + 双层阴影 */
+.card,
+.cal,
+.review,
+.mcell,
+.chartcard,
+.plan,
+.habit-grid {
+  background: linear-gradient(180deg, var(--card-hi), transparent 42%), var(--card);
+  box-shadow: var(--elev-1);
+}
+
+/* 顶栏头像数据源状态点 */
+.avatar-btn {
+  position: relative;
+}
+.avatar-dot {
+  position: absolute;
+  right: 1px;
+  bottom: 1px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+  background: var(--text-3);
+}
+.avatar-dot.ok {
+  background: var(--green);
+}
+.avatar-dot.err {
+  background: var(--red);
+}
+
+/* 进度环过渡 */
+.ring-fill {
+  transition: stroke-dashoffset 0.55s var(--ease);
+}
+
+/* 今日 Hero */
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  margin: 6px 0 2px;
+  border-radius: var(--r-lg);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--blue) 20%, transparent), transparent 62%),
+    linear-gradient(180deg, var(--card-hi), transparent 42%),
+    var(--card);
+  border-color: color-mix(in srgb, var(--blue) 20%, transparent);
+}
+.hero-ring {
+  position: relative;
+  width: 82px;
+  height: 82px;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.hero-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hero-ring-c {
+  display: flex;
+  align-items: baseline;
+  gap: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.hero-ring-c b {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.hero-ring-c span {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+}
+.hero-main {
+  min-width: 0;
+  flex: 1;
+}
+.hero-greet {
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.hero-date {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  margin-top: 4px;
+  letter-spacing: 0.02em;
+}
+.hero-sub {
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+  margin-top: 8px;
+  line-height: 1.5;
+}
+.hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.hero-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--fill);
+  font-size: var(--fs-micro);
+  color: var(--text-2);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 420px) {
+  .hero {
+    gap: 12px;
+    padding: 15px;
+  }
+  .hero-ring {
+    width: 70px;
+    height: 70px;
+  }
+  .hero-ring-c b {
+    font-size: 21px;
+  }
+  .hero-greet {
+    font-size: 22px;
+  }
+}
+
+/* 健康格子内描边与迷你趋势 */
+.hcell {
+  border: 1px solid transparent;
+}
+.hcell .hs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 14px;
+}
+.hcell-spark {
+  margin-left: auto;
+  width: 44px;
+  height: 14px;
+  flex: none;
+}
+
+/* 趋势指标卡迷你圆环 */
+.mcell {
+  position: relative;
+}
+.mcell-ring {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+}
+
+/* 趋势区间切换粘性 */
+.trend-sticky {
+  position: sticky;
+  top: calc(50px + env(safe-area-inset-top, 0px));
+  z-index: 20;
+  padding: 2px 0 8px;
+  margin: -2px 0 0;
+  background: linear-gradient(to bottom, var(--bg) 68%, transparent);
+}
+@media (min-width: 900px) {
+  .trend-sticky {
+    top: 58px;
+  }
+}
+.trend-empty {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.trend-charts {
+  margin-top: 4px;
+}
+
+/* 日历：选中/今天/周末/切月/角标 */
+.cal-cell.today {
+  outline: 1.5px solid var(--text);
+  outline-offset: -1.5px;
+  box-shadow: none;
+}
+.cal-cell.sel {
+  transform: scale(1.04);
+  z-index: 1;
+  box-shadow: 0 0 0 2px var(--blue), 0 6px 16px color-mix(in srgb, var(--blue) 34%, transparent);
+}
+.cal-cell.weekend:not(.l1):not(.l2):not(.l3):not(.l4) {
+  color: var(--text-3);
+  background: transparent;
+}
+.cal-anim {
+  animation: calFade 0.2s var(--ease);
+}
+@keyframes calFade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.cal-cell .act-badge {
+  font-size: 9px;
+}
+.cal-cell .act-badge .act-n {
+  font-style: normal;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* 书籍封面：书脊/底部渐深/读完角标/悬浮 */
+.cover {
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+}
+.cover::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 10px;
+  z-index: 1;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.26), rgba(255, 255, 255, 0.1) 45%, transparent);
+  pointer-events: none;
+}
+.cover::after {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), transparent 34%, rgba(0, 0, 0, 0.24));
+}
+.cover-done {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.42);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.4;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.book:active .cover {
+  transform: scale(0.98);
+}
+.cover.xs::before {
+  width: 5px;
+}
+
+/* 日历顶部节奏 */
+.calendar-cols {
+  margin-top: 6px;
+}
+@media (hover: hover) and (min-width: 900px) {
+  .book:hover .cover {
+    transform: translateY(-3px);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12), 0 12px 24px rgba(0, 0, 0, 0.35);
+  }
+  .iconbtn:hover {
+    background: var(--fill-2);
+  }
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  .habit-tile:hover {
+    border-color: var(--fill-2);
+  }
+  .side-link:hover {
+    color: var(--text);
+  }
+}
+
+/* 计划进度条 */
+.bar {
+  height: 6px;
+}
+.plan .bar i {
+  transition: width 0.3s var(--ease), background 0.3s var(--ease);
+}
+
+/* 数据源状态 */
+.src-note {
+  font-size: var(--fs-caption);
+  color: var(--red);
+  margin-right: 2px;
+}
+.dot.err {
+  background: var(--red);
+  box-shadow: 0 0 0 3px rgba(255, 69, 58, 0.16);
+}
+
+/* 登录页柔和品牌光 */
+.login {
+  position: relative;
+  isolation: isolate;
+}
+.login::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(620px 440px at 50% 0%, color-mix(in srgb, var(--blue) 18%, transparent), transparent 68%),
+    radial-gradient(520px 380px at 88% 92%, color-mix(in srgb, var(--indigo) 14%, transparent), transparent 70%);
+}
+
+/* 移动端细节 */
+@media (max-width: 899px) {
+  :root {
+    --r: 18px;
+  }
+  .tab svg {
+    transition: transform 0.18s var(--ease);
+  }
+  .tab.on svg {
+    transform: translateY(-1px) scale(1.06);
+  }
+  .hero {
+    margin-top: 4px;
+  }
+}
+
+/* 桌面侧栏激活指示条 */
+@media (min-width: 900px) {
+  .side-link {
+    position: relative;
+  }
+  .side-link.on::before {
+    content: "";
+    position: absolute;
+    left: -14px;
+    top: 9px;
+    bottom: 9px;
+    width: 3px;
+    border-radius: 0 3px 3px 0;
+    background: var(--blue);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--blue) 55%, transparent);
+  }
+}
+
+/* 玻璃态下保留顶高光 */
+html[data-glass="on"] .card,
+html[data-glass="on"] .mcell,
+html[data-glass="on"] .plan,
+html[data-glass="on"] .cal,
+html[data-glass="on"] .chartcard,
+html[data-glass="on"] .review {
+  background:
+    linear-gradient(180deg, var(--card-hi), transparent 42%),
+    color-mix(in srgb, var(--card) 94%, transparent);
+}
+html[data-glass="on"] .hero {
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--blue) 20%, transparent), transparent 62%),
+    linear-gradient(180deg, var(--card-hi), transparent 42%),
+    color-mix(in srgb, var(--card) 94%, transparent);
 }

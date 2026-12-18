@@ -10,7 +10,7 @@ import {
 } from "@/lib/metrics";
 import { addDays, lastDays, today } from "@/lib/date";
 import { mean } from "@/lib/stats";
-import { LineChart, Spark, type ChartSeries } from "@/components/charts";
+import { LineChart, Ring, Spark, type ChartSeries } from "@/components/charts";
 import { Segmented } from "@/components/ui/controls";
 import { Icon } from "@/components/ui/icon";
 
@@ -39,10 +39,7 @@ export function TrendView() {
   if (isLoading) {
     return (
       <>
-        <div className="head">
-          <h2>趋势</h2>
-        </div>
-        <div className="skeleton" style={{ height: 96, marginBottom: 10 }} />
+        <div className="skeleton" style={{ height: 36, width: 150, marginBottom: 10, marginTop: 8 }} />
         <div className="skeleton" style={{ height: 200 }} />
       </>
     );
@@ -52,7 +49,7 @@ export function TrendView() {
     return (
       <div className="card pad" style={{ marginTop: 20 }}>
         <div style={{ fontWeight: 600, marginBottom: 6 }}>趋势没有加载出来</div>
-        <div style={{ color: "var(--text-2)", fontSize: 13.5 }}>
+        <div style={{ color: "var(--text-2)", fontSize: "var(--fs-sm)" }}>
           {error instanceof Error ? error.message : "请检查网络。"}
         </div>
         <button className="btn primary" style={{ marginTop: 14 }} onClick={() => refetch()}>
@@ -131,6 +128,7 @@ export function TrendView() {
       sub: `${rates.length} 天有效`,
       s: seriesOf(days, rateGet),
       c: "var(--blue)",
+      ring: avgRate,
     },
     {
       k: "平均睡眠",
@@ -140,6 +138,7 @@ export function TrendView() {
       sub: `${days.filter((d) => sleepGet(d) !== null).length} 天有数据`,
       s: seriesOf(days, sleepGet),
       c: "var(--orange)",
+      ring: null,
     },
     {
       k: "平均 HRV",
@@ -149,6 +148,7 @@ export function TrendView() {
       sub: `${days.filter((d) => hrvGet(d) !== null).length} 天有数据`,
       s: seriesOf(days, hrvGet),
       c: "var(--green)",
+      ring: null,
     },
     {
       k: "平均静息心率",
@@ -158,26 +158,25 @@ export function TrendView() {
       sub: `${days.filter((d) => rhrGet(d) !== null).length} 天有数据`,
       s: seriesOf(days, rhrGet),
       c: "var(--pink)",
+      ring: null,
     },
   ];
 
   return (
     <>
-      <div className="head">
-        <h2>趋势</h2>
+      <div className="trend-sticky">
+        <Segmented
+          value={range}
+          onChange={(v) => setRange(v)}
+          options={[
+            { value: 30, label: "30 天" },
+            { value: 60, label: "60 天" },
+            { value: 90, label: "90 天" },
+          ]}
+        />
       </div>
 
-      <Segmented
-        value={range}
-        onChange={(v) => setRange(v)}
-        options={[
-          { value: 30, label: "30 天" },
-          { value: 60, label: "60 天" },
-          { value: 90, label: "90 天" },
-        ]}
-      />
-
-      <div className="metric" style={{ marginTop: 12 }}>
+      <div className="metric" style={{ marginTop: 4 }}>
         {cards.map((c) => (
           <div className="mcell" key={c.k}>
             <div className="k">{c.k}</div>
@@ -190,6 +189,17 @@ export function TrendView() {
               <Spark values={c.s} color={c.c} />
             </div>
             <div className="d">{c.sub}</div>
+            {c.ring !== null && (
+              <div className="mcell-ring">
+                <Ring
+                  value={c.ring}
+                  size={38}
+                  stroke={4}
+                  color={c.c}
+                  label={`完成率 ${Math.round(c.ring * 100)}%`}
+                />
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -235,9 +245,16 @@ export function TrendView() {
       </div>
 
       {healthDays === 0 && (
-        <div className="card pad" style={{ marginTop: 16, color: "var(--text-2)", fontSize: 13.5 }}>
-          <Icon name="info" size={16} style={{ display: "inline", verticalAlign: "-3px", marginRight: 6 }} />
-          还没有身体数据。到「我的 → 数据源」连接 Garmin 或 COROS，或在日历里手动补录后即可看到趋势。
+        <div className="card pad trend-empty" style={{ marginTop: 16 }}>
+          <div className="icbox" style={{ background: "var(--blue)" }}>
+            <Icon name="heart" size={16} />
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontWeight: 600, marginBottom: 4 }}>还没有身体数据</div>
+            <div style={{ color: "var(--text-2)", fontSize: "var(--fs-sm)", lineHeight: 1.65 }}>
+              到「我的 → 数据源」连接 Garmin 或 COROS，或在日历里手动补录后即可看到趋势。
+            </div>
+          </div>
         </div>
       )}
     </>

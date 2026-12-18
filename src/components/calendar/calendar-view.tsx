@@ -95,7 +95,13 @@ export function CalendarView() {
     const total = Math.ceil((startPad + daysInMonth) / 7) * 7;
     return Array.from({ length: total }, (_, i) => {
       const d = new Date(y, m, i - startPad + 1);
-      return { day: dayKey(d), num: d.getDate(), out: d.getMonth() !== m };
+      const dow = d.getDay();
+      return {
+        day: dayKey(d),
+        num: d.getDate(),
+        out: d.getMonth() !== m,
+        weekend: dow === 0 || dow === 6,
+      };
     });
   }, [view]);
 
@@ -108,9 +114,6 @@ export function CalendarView() {
   if (isLoading) {
     return (
       <>
-        <div className="head">
-          <h2>日历</h2>
-        </div>
         <div className="skeleton" style={{ height: 330 }} />
       </>
     );
@@ -120,7 +123,7 @@ export function CalendarView() {
     return (
       <div className="card pad" style={{ marginTop: 20 }}>
         <div style={{ fontWeight: 600, marginBottom: 6 }}>日历没有加载出来</div>
-        <div style={{ color: "var(--text-2)", fontSize: 13.5 }}>
+        <div style={{ color: "var(--text-2)", fontSize: "var(--fs-sm)" }}>
           {error instanceof Error ? error.message : "请检查网络。"}
         </div>
         <button className="btn primary" style={{ marginTop: 14 }} onClick={() => refetch()}>
@@ -152,10 +155,6 @@ export function CalendarView() {
 
   return (
     <>
-      <div className="head">
-        <h2>日历</h2>
-      </div>
-
       <div className="calendar-cols">
         <div className="calendar-main">
       <div className="cal">
@@ -189,13 +188,14 @@ export function CalendarView() {
           ))}
         </div>
 
-        <div className="cal-grid">
+        <div className="cal-grid cal-anim" key={`${y}-${m}`}>
           {cells.map((c) => {
             const lv = levelOf(rateOfDay(data, pending, c.day));
             const actsOfDay = activitiesForDay(data, c.day);
             const cls = [
               "cal-cell",
               c.out && "out",
+              c.weekend && "weekend",
               lv > 0 && `l${lv}`,
               c.day === today() && "today",
               c.day === selDay && "sel",
@@ -224,7 +224,8 @@ export function CalendarView() {
                 <span>{c.num}</span>
                 {actsOfDay.length > 0 && !c.out && (
                   <span className="act-badge">
-                    <Icon name={sportIcon(actsOfDay[0])} size={9} />
+                    <Icon name={sportIcon(actsOfDay[0])} size={10} />
+                    {actsOfDay.length > 1 && <i className="act-n">{actsOfDay.length}</i>}
                   </span>
                 )}
               </button>

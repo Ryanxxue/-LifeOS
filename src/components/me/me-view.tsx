@@ -116,10 +116,7 @@ export function MeView() {
   if (isLoading) {
     return (
       <>
-        <div className="head">
-          <h2>我的</h2>
-        </div>
-        <div className="skeleton" style={{ height: 90, marginBottom: 10 }} />
+        <div className="skeleton" style={{ height: 78, marginBottom: 10, marginTop: 6 }} />
         <div className="skeleton" style={{ height: 220 }} />
       </>
     );
@@ -129,7 +126,7 @@ export function MeView() {
     return (
       <div className="card pad" style={{ marginTop: 20 }}>
         <div style={{ fontWeight: 600, marginBottom: 6 }}>没有加载出来</div>
-        <div style={{ color: "var(--text-2)", fontSize: 13.5 }}>
+        <div style={{ color: "var(--text-2)", fontSize: "var(--fs-sm)" }}>
           {error instanceof Error ? error.message : "请检查网络。"}
         </div>
         <button className="btn primary" style={{ marginTop: 14 }} onClick={() => refetch()}>
@@ -142,6 +139,8 @@ export function MeView() {
   const initial = (user.email || "·").slice(0, 1).toUpperCase();
   const last7 = lastDays(7);
   const have = last7.filter((d) => Boolean(data.health[d])).length;
+  const connectedCount = [garmin?.connected, coros?.connected, weread?.hasKey].filter(Boolean).length;
+  const sourcesLoaded = Boolean(garmin || coros || weread);
 
   async function syncAll() {
     setSyncing(true);
@@ -277,18 +276,14 @@ export function MeView() {
 
   return (
     <>
-      <div className="head">
-        <h2>我的</h2>
-      </div>
-
-      <div className="card">
+      <div className="card" style={{ marginTop: 8 }}>
         <div className="rowbtn" style={{ cursor: "default", paddingTop: 16, paddingBottom: 16 }}>
           <div
             style={{
               width: 46,
               height: 46,
               borderRadius: 999,
-              background: "linear-gradient(150deg, var(--blue), #0b5fd0)",
+              background: "linear-gradient(150deg, var(--blue), var(--blue-deep))",
               display: "grid",
               placeItems: "center",
               color: "#fff",
@@ -301,6 +296,9 @@ export function MeView() {
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="rb-t">{user.email || "已登录"}</div>
+            <div className="rb-s">
+              {sourcesLoaded ? `已连接 ${connectedCount}/3 个数据源` : "正在读取数据源…"}
+            </div>
           </div>
         </div>
         <button
@@ -392,7 +390,12 @@ export function MeView() {
           <div style={{ flex: 1 }}>
             <div className="rb-t">Garmin Connect</div>
           </div>
-          <div className={"dot" + (garmin?.connected ? "" : " off")} />
+          {garmin?.lastError && <span className="src-note">异常</span>}
+          <div
+            className={
+              "dot" + (garmin?.connected ? (garmin.lastError ? " err" : "") : " off")
+            }
+          />
         </button>
 
         {coros?.connected ? (
@@ -403,7 +406,8 @@ export function MeView() {
             <div style={{ flex: 1 }}>
               <div className="rb-t">COROS</div>
             </div>
-            <div className="dot" />
+            {coros.lastError && <span className="src-note">异常</span>}
+            <div className={"dot" + (coros.lastError ? " err" : "")} />
           </button>
         ) : (
           <a className="rowbtn" href="/api/coros/connect">

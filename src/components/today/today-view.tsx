@@ -18,8 +18,9 @@ import {
   sportIcon,
   sportName,
 } from "@/lib/metrics";
-import { duration, fmtCN, fmtClock, today } from "@/lib/date";
+import { duration, fmtCN, fmtCNWeek, fmtClock, lastDays, today } from "@/lib/date";
 import { coverOf, tint } from "@/lib/cover";
+import { Ring, Spark } from "@/components/charts";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
@@ -93,6 +94,8 @@ const CELLS: {
   },
 ];
 
+const SPARK_KEYS = new Set<string>(["stress", "training_load", "steps"]);
+
 export function TodayView() {
   const { data, isLoading, error, refetch } = useLifeData();
   const pending = usePending();
@@ -111,10 +114,7 @@ export function TodayView() {
   if (isLoading) {
     return (
       <>
-        <div className="head">
-          <h2>今日</h2>
-        </div>
-        <div className="skeleton" style={{ height: 78, marginBottom: 10 }} />
+        <div className="skeleton" style={{ height: 116, marginBottom: 10, marginTop: 6, borderRadius: "var(--r-lg)" }} />
         <div className="skeleton" style={{ height: 120, marginBottom: 10 }} />
         <div className="skeleton" style={{ height: 160 }} />
       </>
@@ -125,7 +125,7 @@ export function TodayView() {
     return (
       <div className="card pad" style={{ marginTop: 20 }}>
         <div style={{ fontWeight: 600, marginBottom: 6 }}>数据没有加载出来</div>
-        <div style={{ color: "var(--text-2)", fontSize: 13.5, lineHeight: 1.7 }}>
+        <div style={{ color: "var(--text-2)", fontSize: "var(--fs-sm)", lineHeight: 1.7 }}>
           {error instanceof Error ? error.message : "请检查网络或 Supabase 配置。"}
         </div>
         <button className="btn primary" style={{ marginTop: 14 }} onClick={() => refetch()}>
@@ -156,6 +156,17 @@ export function TodayView() {
   const latest = data.activities[0];
   const habitRows = habitsForDay(data, day);
   const streakDays = streak(data, pending);
+  const hour = new Date().getHours();
+  const greet =
+    hour < 5 ? "夜深了" : hour < 11 ? "早上好" : hour < 14 ? "中午好" : hour < 18 ? "下午好" : "晚上好";
+  const pct = total > 0 ? done / total : 0;
+  const trendDays = lastDays(7);
+  const sparkOf = (key: string) =>
+    trendDays.map((d) => {
+      const h = data.health[d] as Record<string, number | string | null | undefined> | undefined;
+      const v = h?.[key];
+      return v === null || v === undefined ? null : Number(v);
+    });
 
   async function toggleHabit(habitId: number) {
     try {
@@ -184,10 +195,6 @@ export function TodayView() {
 
   return (
     <>
-      <div className="head">
-        <h2>今日</h2>
-      </div>
-
       {data.offline && (
         <div className="freshness">
           <Icon name="info" size={15} style={{ flex: "none", marginTop: 1 }} />
@@ -197,6 +204,67 @@ export function TodayView() {
           </span>
         </div>
       )}
+
+      <section className="hero card" aria-label="今日概览">
+        <div className="hero-ring">
+          <Ring
+            value={pct}
+            size={82}
+            stroke={9}
+            color={total > 0 && done >= total ? "var(--green)" : "var(--blue)"}
+            label={
+              total > 0
+                ? `今日打卡完成 ${done}/${total}，完成度 ${Math.round(pct * 100)}%`
+                : "今日还没有打卡项"
+            }
+          />
+          <div className="hero-ring-c" aria-hidden="true">
+            {total > 0 ? (
+              <>
+                <b>{done}</b>
+                <span>/{total}</span>
+              </>
+            ) : (
+              <b>—</b>
+            )}
+          </div>
+        </div>
+        <div className="hero-main">
+          <div className="hero-greet">{greet}</div>
+          <div className="hero-date">{fmtCNWeek(day)}</div>
+          <div className="hero-sub">
+            {total === 0
+              ? "今天还没有打卡项，先新建一个吧。"
+              : done >= total
+                ? "今天全部完成，保持住。"
+                : `还有 ${total - done} 项打卡待完成。`}
+          </div>
+          <div className="hero-chips">
+            <span className="hero-chip">
+              <Icon name="flame" size={12} style={{ color: "var(--orange)" }} />
+              连续全勤 {streakDays} 天
+            </span>
+            {health?.sleep_total != null && (
+              <span className="hero-chip">
+                <Icon name="bed" size={12} style={{ color: "#5E5CE6" }} />
+                睡眠 {Number(health.sleep_total).toFixed(1)}h
+              </span>
+            )}
+            {health?.hrv != null && (
+              <span className="hero-chip">
+                <Icon name="heart" size={12} style={{ color: "var(--green)" }} />
+                HRV {Math.round(Number(health.hrv))}
+              </span>
+            )}
+            {health?.steps != null && (
+              <span className="hero-chip">
+                <Icon name="steps" size={12} style={{ color: "var(--teal)" }} />
+                步数 {Math.round(Number(health.steps)).toLocaleString("zh-CN")}
+              </span>
+            )}
+          </div>
+        </div>
+      </section>
 
       <div className="today-cols">
         <div className="today-main">
@@ -215,11 +283,15 @@ export function TodayView() {
         {CELLS.map((c) => {
           const raw = health?.[c.key];
           const val = raw === null || raw === undefined ? null : Number(raw);
+          const spark = SPARK_KEYS.has(c.key) ? sparkOf(c.key) : null;
           return (
             <div
               key={c.key}
               className={"hcell" + (val === null ? " off" : "")}
-              style={{ background: c.bg }}
+              style={{
+                background: c.bg,
+                borderColor: `color-mix(in srgb, ${c.color} 26%, transparent)`,
+              }}
             >
               <div className="hl">
                 <Icon name={c.icon} size={12} style={{ color: c.color }} />
@@ -234,7 +306,13 @@ export function TodayView() {
                   ? "暂无"
                   : c.sub && health
                     ? c.sub(health as unknown as Record<string, number | string | null>)
-                    : ""}
+                    : spark
+                      ? (
+                          <span className="hcell-spark">
+                            <Spark values={spark} color={c.color} width={44} height={14} />
+                          </span>
+                        )
+                      : ""}
               </div>
             </div>
           );
@@ -244,11 +322,6 @@ export function TodayView() {
       <section className="habit-section">
         <div className="habit-head">
           <h3>今日打卡</h3>
-          {total > 0 && (
-            <span className="habit-count">
-              <b>{done}</b>/{total}
-            </span>
-          )}
           <div className="habit-head-actions">
             {total > 0 && (
               <button
