@@ -79,7 +79,23 @@ export const HABIT_ICON_PATHS = {
   yoga: '<circle cx="12" cy="4.6" r="2"/><path d="M12 8v5.2M12 9.2 7 6.6M12 9.2l5-2.6M12 13.2l-4.2 5M12 13.2l4.2 5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>',
   walk: '<circle cx="12.8" cy="4.8" r="2"/><path d="M12.8 8.2v5.2M12.8 9.4l-2.6 2.4M12.8 9.4l2.4 1.8M12.8 13.4l-1.8 4.8M12.8 13.4l2.2 4.4" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>',
   sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.4v2.4M12 19.2v2.4M2.4 12h2.4M19.2 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  // 当前打卡项语义
+  skincare:
+    '<rect x="8.2" y="9" width="7.6" height="11.4" rx="2.2"/><path d="M10 9V6.2h4V9z"/><path d="M14.2 5.2h3.4a1.2 1.2 0 0 1 1.2 1.2v1.2h-4.6z"/><path d="M15.9 3.4h1.8v2h-1.8z"/><path d="M12 12.6c1 1.2 1.7 2 1.7 3a1.7 1.7 0 0 1-3.4 0c0-1 .7-1.8 1.7-3z" opacity=".55"/>',
+  protein:
+    '<path d="M9 3.2h6v2.8H9z"/><path d="M8.4 6.8h7.2l1 12.2a1.8 1.8 0 0 1-1.8 2H9.2a1.8 1.8 0 0 1-1.8-2z"/><path d="M12 11.6c1 1.2 1.7 2.1 1.7 3.2a1.7 1.7 0 0 1-3.4 0c0-1.1.7-2 1.7-3.2z" opacity=".55"/>',
+  supplement:
+    '<path d="M12 2.8 20 6v6.1c0 5-3.3 7.7-8 9.1-4.7-1.4-8-4.1-8-9.1V6z"/><path d="M8.4 12.2l2.6 2.6 4.8-5" fill="none" stroke="var(--card, #111)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".65"/>',
+  quit: '<circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M6.2 6.2l11.6 11.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
   // 备用图标
+  sunrise:
+    '<path d="M4 18.6h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M7 18.6a5 5 0 0 1 10 0z"/><path d="M12 3.8v3.1M5.4 8.2l2 2M18.6 8.2l-2 2M2.6 13.4h2.4M19 13.4h2.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  tooth:
+    '<path d="M12 5.2c-1.4-1-3-1.6-4.6-1.2C5.2 4.5 4 6.5 4.2 8.9c.2 2.5 1.2 3.2 1.7 5.6.5 2.4.9 5 2.1 5 1.4 0 1.3-3 2.4-4.5.6-.8 1.6-.8 2.2 0 1.1 1.5 1 4.5 2.4 4.5 1.2 0 1.6-2.6 2.1-5 .5-2.4 1.5-3.1 1.7-5.6.2-2.4-1-4.4-3.2-4.9-1.6-.4-3.2.2-4.6 1.2z"/>',
+  wallet:
+    '<rect x="3" y="6.4" width="18" height="12.2" rx="3"/><path d="M15.4 10.8h5.6v3.5h-5.6a1.75 1.75 0 0 1 0-3.5z" fill="var(--card, #111)" opacity=".4"/><circle cx="16.7" cy="12.55" r=".9" fill="var(--card, #111)" opacity=".82"/>',
+  smile:
+    '<circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="8.8" cy="10" r="1.3"/><circle cx="15.2" cy="10" r="1.3"/><path d="M8 14.2c1 1.8 2.4 2.6 4 2.6s3-.8 4-2.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   bike: '<circle cx="6" cy="16.4" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="16.4" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 16.4l3.5-6h5.2l-2.2 6M9.5 10.4h4.6l2.6 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.8 8.4l1.4-1.9h2.4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   swim: '<circle cx="16.6" cy="6.4" r="2"/><path d="M3 13.8c1.4-.9 2.8-.9 4.2 0s2.8.9 4.2 0 2.8-.9 4.2 0 2.8.9 4.2 0M3 17.8c1.4-.9 2.8-.9 4.2 0s2.8.9 4.2 0 2.8-.9 4.2 0 2.8.9 4.2 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>',
   music:
