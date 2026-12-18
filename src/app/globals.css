@@ -4746,3 +4746,19 @@ html[data-glass="on"] .card.me-account {
   font-size: var(--fs-caption);
   color: var(--text-3);
 }
+
+/* PC 端打卡项多时：左侧卡片不被拉伸留白；超过 4 项桌面改双列 */
+.deck-health {
+  align-self: start;
+}
+.deck-habits {
+  align-self: start;
+}
+@media (min-width: 760px) {
+  .deck-habits .habit-grid.many {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .deck-habits .habit-grid.many .habit-tile {
+    padding: 10px 11px;
+  }
+}

@@ -429,7 +429,7 @@ export function TodayView() {
             </button>
           </div>
         ) : (
-          <div className={"habit-grid" + (total <= 2 ? " wide" : "")}>
+          <div className={"habit-grid" + (total <= 2 ? " wide" : "") + (total > 4 ? " many" : "")}>
             {habitRows.map((h) => {
               const on = isDone(data, pending, h.id, day);
               const st = habitStreak(data, pending, h.id);
