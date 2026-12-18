@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { useLifeData } from "@/lib/use-life";
 import { useActions } from "@/lib/actions";
 import { usePending } from "@/lib/pending";
@@ -19,7 +19,7 @@ import {
   sportName,
 } from "@/lib/metrics";
 import { duration, fmtCN, fmtCNWeek, fmtClock, lastDays, today } from "@/lib/date";
-import { coverOf, tint } from "@/lib/cover";
+import { coverOf } from "@/lib/cover";
 import { Ring, Spark } from "@/components/charts";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { useConfirm } from "@/components/ui/confirm";
@@ -95,6 +95,7 @@ const CELLS: {
 ];
 
 const SPARK_KEYS = new Set<string>(["stress", "training_load", "steps"]);
+const hc = (color: string) => ({ "--hc": color }) as CSSProperties;
 
 export function TodayView() {
   const { data, isLoading, error, refetch } = useLifeData();
@@ -211,7 +212,11 @@ export function TodayView() {
             value={pct}
             size={82}
             stroke={9}
-            color={total > 0 && done >= total ? "var(--green)" : "var(--blue)"}
+            colors={
+              total > 0 && done >= total
+                ? ["var(--green)", "var(--teal)"]
+                : ["var(--blue)", "var(--purple)"]
+            }
             label={
               total > 0
                 ? `今日打卡完成 ${done}/${total}，完成度 ${Math.round(pct * 100)}%`
@@ -288,10 +293,7 @@ export function TodayView() {
             <div
               key={c.key}
               className={"hcell" + (val === null ? " off" : "")}
-              style={{
-                background: c.bg,
-                borderColor: `color-mix(in srgb, ${c.color} 26%, transparent)`,
-              }}
+              style={hc(c.color)}
             >
               <div className="hl">
                 <Icon name={c.icon} size={12} style={{ color: c.color }} />
@@ -373,13 +375,7 @@ export function TodayView() {
                 <div
                   className={"habit-item" + (on ? " done" : "")}
                   key={h.id}
-                  style={
-                    on
-                      ? {
-                          background: tint(h.color, 0.07),
-                        }
-                      : undefined
-                  }
+                  style={hc(h.color)}
                 >
                   <button
                     className="habit-toggle"
@@ -387,14 +383,7 @@ export function TodayView() {
                     aria-label={`${h.name}${on ? "，已完成" : ""}`}
                     onClick={() => toggleHabit(h.id)}
                   >
-                    <span
-                      className="habit-ic"
-                      style={
-                        on
-                          ? { background: h.color, color: "#fff" }
-                          : { background: tint(h.color, 0.14), color: h.color }
-                      }
-                    >
+                    <span className="habit-ic">
                       <Icon name={(h.icon as IconName) || "check"} size={18} />
                     </span>
                     <span className="habit-copy">
@@ -428,11 +417,6 @@ export function TodayView() {
 
                   <button
                     className={"habit-check" + (on ? " on" : "")}
-                    style={
-                      on
-                        ? { background: h.color, borderColor: h.color }
-                        : { borderColor: tint(h.color, 0.35) }
-                    }
                     aria-label={`${h.name}${on ? "，已完成" : ""}`}
                     onClick={() => toggleHabit(h.id)}
                   >
@@ -460,24 +444,10 @@ export function TodayView() {
                   className={"habit-tile" + (on ? " done" : "")}
                   aria-pressed={on}
                   aria-label={`${h.name}${on ? "，已完成" : ""}`}
-                  style={
-                    on
-                      ? {
-                          background: tint(h.color, 0.1),
-                          borderColor: tint(h.color, 0.22),
-                        }
-                      : undefined
-                  }
+                  style={hc(h.color)}
                   onClick={() => toggleHabit(h.id)}
                 >
-                  <span
-                    className="habit-ic"
-                    style={
-                      on
-                        ? { background: h.color, color: "#fff" }
-                        : { background: tint(h.color, 0.14), color: h.color }
-                    }
-                  >
+                  <span className="habit-ic">
                     <Icon name={(h.icon as IconName) || "check"} size={16} />
                   </span>
                   <span className="habit-copy">
@@ -486,14 +456,7 @@ export function TodayView() {
                       {st > 1 ? `连续 ${st} 天` : h.target || "每天"}
                     </span>
                   </span>
-                  <span
-                    className={"habit-tile-check" + (on ? " on" : "")}
-                    style={
-                      on
-                        ? { background: h.color, borderColor: h.color }
-                        : { borderColor: tint(h.color, 0.38) }
-                    }
-                  >
+                  <span className={"habit-tile-check" + (on ? " on" : "")}>
                     <Icon name="check" size={13} />
                   </span>
                 </button>

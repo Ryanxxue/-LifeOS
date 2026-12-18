@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { useLifeData } from "@/lib/use-life";
 import { usePending } from "@/lib/pending";
 import {
@@ -178,7 +178,7 @@ export function TrendView() {
 
       <div className="metric" style={{ marginTop: 4 }}>
         {cards.map((c) => (
-          <div className="mcell" key={c.k}>
+          <div className="mcell" key={c.k} style={{ "--mc": c.c } as CSSProperties}>
             <div className="k">{c.k}</div>
             <div className="v">
               {c.v}
@@ -186,16 +186,16 @@ export function TrendView() {
             </div>
             <div className={"cmp " + c.d.cls}>{c.d.text}</div>
             <div className="spark">
-              <Spark values={c.s} color={c.c} />
+              <Spark values={c.s} color={c.c} fill />
             </div>
             <div className="d">{c.sub}</div>
             {c.ring !== null && (
               <div className="mcell-ring">
                 <Ring
                   value={c.ring}
-                  size={38}
-                  stroke={4}
-                  color={c.c}
+                  size={40}
+                  stroke={4.5}
+                  colors={[c.c, "var(--purple)"]}
                   label={`完成率 ${Math.round(c.ring * 100)}%`}
                 />
               </div>

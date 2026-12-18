@@ -22,12 +22,15 @@ export function Spark({
   color,
   width = 128,
   height = 30,
+  fill = false,
 }: {
   values: (number | null)[];
   color: string;
   width?: number;
   height?: number;
+  fill?: boolean;
 }) {
+  const uid = useId().replace(/[:]/g, "");
   const nums = values.filter((v): v is number => v !== null && isFinite(v));
   if (nums.length < 2) {
     return (
@@ -62,6 +65,16 @@ export function Spark({
     )
     .join(" ");
   const last = parts[parts.length - 1]?.at(-1);
+  const solid = parts.filter((seg) => seg.length >= 2);
+  const baseY = height - pad;
+  const areaD = solid
+    .map(
+      (seg) =>
+        `M${sx(seg[0].x).toFixed(1)},${baseY} ` +
+        seg.map((p) => `L${sx(p.x).toFixed(1)},${sy(p.y).toFixed(1)}`).join(" ") +
+        ` L${sx(seg[seg.length - 1].x).toFixed(1)},${baseY} Z`,
+    )
+    .join(" ");
 
   return (
     <svg
@@ -71,6 +84,17 @@ export function Spark({
       preserveAspectRatio="none"
       aria-hidden="true"
     >
+      {fill && areaD && (
+        <>
+          <defs>
+            <linearGradient id={`sp-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity="0.3" />
+              <stop offset="100%" stopColor={color} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={areaD} fill={`url(#sp-${uid})`} />
+        </>
+      )}
       <path d={d} fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
       {last && <circle cx={sx(last.x)} cy={sy(last.y)} r="2.4" fill={color} />}
     </svg>
@@ -82,6 +106,7 @@ export function Ring({
   size = 76,
   stroke = 8,
   color = "var(--blue)",
+  colors,
   track = "var(--fill)",
   label,
 }: {
@@ -89,12 +114,15 @@ export function Ring({
   size?: number;
   stroke?: number;
   color?: string;
+  colors?: [string, string];
   track?: string;
   label?: string;
 }) {
+  const uid = useId().replace(/[:]/g, "");
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(1, value));
+  const paint = colors ? `url(#ring-${uid})` : color;
   return (
     <svg
       width={size}
@@ -103,6 +131,14 @@ export function Ring({
       role="img"
       aria-label={label ?? `${Math.round(v * 100)}%`}
     >
+      {colors && (
+        <defs>
+          <linearGradient id={`ring-${uid}`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor={colors[0]} />
+            <stop offset="100%" stopColor={colors[1]} />
+          </linearGradient>
+        </defs>
+      )}
       <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
       <circle
         className="ring-fill"
@@ -110,7 +146,7 @@ export function Ring({
         cy={size / 2}
         r={r}
         fill="none"
-        stroke={color}
+        stroke={paint}
         strokeWidth={stroke}
         strokeLinecap="round"
         strokeDasharray={c}

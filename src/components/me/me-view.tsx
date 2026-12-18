@@ -276,7 +276,7 @@ export function MeView() {
 
   return (
     <>
-      <div className="card" style={{ marginTop: 8 }}>
+      <div className="card me-account" style={{ marginTop: 8 }}>
         <div className="rowbtn" style={{ cursor: "default", paddingTop: 16, paddingBottom: 16 }}>
           <div
             style={{
