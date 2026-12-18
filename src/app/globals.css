@@ -4762,3 +4762,132 @@ html[data-glass="on"] .card.me-account {
     padding: 10px 11px;
   }
 }
+
+/* ============================================================
+   底部导航：iOS 风格液态玻璃（Liquid Glass）
+   ============================================================ */
+.tabbar {
+  left: 14px;
+  right: 14px;
+  bottom: calc(12px + var(--safe-b));
+  padding: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  isolation: isolate;
+}
+html[data-glass="on"] .tabbar {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background:
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.2) 0%,
+      rgba(255, 255, 255, 0.06) 38%,
+      rgba(255, 255, 255, 0.02) 60%,
+      rgba(255, 255, 255, 0.12) 100%
+    );
+  -webkit-backdrop-filter: blur(26px) saturate(190%) contrast(112%);
+  backdrop-filter: blur(26px) saturate(190%) contrast(112%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 18px 44px rgba(0, 0, 0, 0.45),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+html[data-glass="on"] .tabbar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(120% 90% at 12% 0%, rgba(255, 255, 255, 0.28), transparent 42%),
+    radial-gradient(80% 60% at 88% 100%, rgba(255, 255, 255, 0.1), transparent 55%);
+}
+html[data-glass="on"] .tabbar::after {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  opacity: 0.8;
+  pointer-events: none;
+}
+html[data-glass="on"] .tab {
+  position: relative;
+  color: rgba(255, 255, 255, 0.72);
+  transition: color 0.18s var(--ease), background 0.18s var(--ease),
+    box-shadow 0.18s var(--ease), transform 0.12s var(--ease);
+}
+html[data-glass="on"] .tab svg {
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.25));
+}
+html[data-glass="on"] .tab.on {
+  color: #fff;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.3),
+    rgba(255, 255, 255, 0.1) 55%,
+    rgba(255, 255, 255, 0.16)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    0 6px 18px rgba(0, 0, 0, 0.28);
+}
+html[data-glass="on"] .tab.on::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(
+    60% 60% at 50% 0%,
+    color-mix(in srgb, var(--blue) 26%, transparent),
+    transparent 70%
+  );
+}
+html[data-glass="on"] .tab.on span {
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* 浅色模式下的液态玻璃 */
+html[data-theme="light"][data-glass="on"] .tabbar {
+  border-color: rgba(255, 255, 255, 0.75);
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.74) 0%,
+    rgba(255, 255, 255, 0.4) 40%,
+    rgba(255, 255, 255, 0.52) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.08),
+    0 16px 36px rgba(15, 23, 42, 0.14);
+}
+html[data-theme="light"][data-glass="on"] .tab {
+  color: rgba(11, 13, 16, 0.62);
+}
+html[data-theme="light"][data-glass="on"] .tab.on {
+  color: var(--blue);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.7));
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 4px 12px rgba(15, 23, 42, 0.12),
+    0 0 0 1px color-mix(in srgb, var(--blue) 18%, transparent);
+}
+html[data-theme="light"][data-glass="on"] .tab.on::before {
+  background: radial-gradient(
+    60% 60% at 50% 0%,
+    color-mix(in srgb, var(--blue) 16%, transparent),
+    transparent 70%
+  );
+}
+html[data-theme="light"][data-glass="on"] .tab.on span {
+  color: var(--blue);
+  text-shadow: none;
+}
