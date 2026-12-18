@@ -4762,3 +4762,12 @@ html[data-glass="on"] .card.me-account {
     padding: 10px 11px;
   }
 }
+
+/* 底部导航圆角收小 */
+.tabbar {
+  border-radius: 22px;
+}
+.tab,
+.tab.on {
+  border-radius: 16px;
+}
