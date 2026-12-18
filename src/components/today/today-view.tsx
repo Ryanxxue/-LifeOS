@@ -263,8 +263,8 @@ export function TodayView() {
         </div>
       </section>
 
-      <div className="today-cols">
-        <div className="today-main">
+      <div className="deck">
+        <section className="deck-health card">
           <div className="gtitle">
             <span className="sec-ic" aria-hidden="true">
               <Icon name="sparkles" size={13} />
@@ -315,8 +315,10 @@ export function TodayView() {
           );
         })}
       </div>
+        </section>
 
-      <section className="habit-section">
+        <section className="deck-habits card">
+          <div className="habit-section">
         <div className="habit-head">
           <h3>今日打卡</h3>
           <div className="habit-head-actions">
@@ -459,25 +461,21 @@ export function TodayView() {
             })}
           </div>
         )}
-      </section>
+          </div>
+        </section>
 
-        </div>
-
-        <aside className="today-side">
-      {!editing && (
-        <div className="gtitle">
-          <span className="sec-ic" aria-hidden="true">
-            <Icon name="calendar" size={13} />
-          </span>
-          <span>本周</span>
-          <span className="num" style={{ marginLeft: "auto" }}>
-            连续全勤 {streakDays} 天
-          </span>
-        </div>
-      )}
-
-      {!editing && (
-        <details className="review" open={new Date().getDay() === 1}>
+        {!editing && (
+          <section className="deck-week card">
+            <div className="gtitle">
+              <span className="sec-ic" aria-hidden="true">
+                <Icon name="calendar" size={13} />
+              </span>
+              <span>本周</span>
+              <span className="num" style={{ marginLeft: "auto" }}>
+                连续全勤 {streakDays} 天
+              </span>
+            </div>
+            <details className="review" open={new Date().getDay() === 1}>
           <summary>
             本周回顾 · 对比上周
             <span className="rs">点此展开/收起</span>
@@ -502,12 +500,13 @@ export function TodayView() {
               );
             })}
           </div>
-        </details>
-      )}
+            </details>
+          </section>
+        )}
 
-      {reading.length > 0 && (
-        <>
-          <div className="sec-head read-head">
+        {reading.length > 0 && (
+          <section className="deck-read card">
+            <div className="sec-head read-head">
             <div className="read-title">
               <span className="sec-ic" aria-hidden="true">
                 <Icon name="bookop" size={13} />
@@ -519,7 +518,6 @@ export function TodayView() {
               <Icon name="chev" size={12} />
             </Link>
           </div>
-          <div className="card">
             <div className="rail">
               {reading.map((b) => {
                 const [a, c] = coverOf(b);
@@ -543,19 +541,17 @@ export function TodayView() {
                 );
               })}
             </div>
-          </div>
-        </>
-      )}
+          </section>
+        )}
 
-      {latest && (
-        <>
-          <div className="gtitle">
+        {latest && (
+          <section className="deck-act card">
+            <div className="gtitle">
             <span className="sec-ic" aria-hidden="true">
               <Icon name="run" size={13} />
             </span>
             <span>最近运动</span>
           </div>
-          <div className="card">
             <div className="rowbtn" style={{ cursor: "default" }}>
               <div className="icbox" style={{ background: "var(--green)" }}>
                 <Icon name={sportIcon(latest)} size={17} />
@@ -571,11 +567,8 @@ export function TodayView() {
                 </div>
               </div>
             </div>
-          </div>
-        </>
-      )}
-
-        </aside>
+          </section>
+        )}
       </div>
 
       <HabitSheet
