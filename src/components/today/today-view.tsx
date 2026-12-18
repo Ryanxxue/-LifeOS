@@ -87,7 +87,6 @@ const CELLS: {
   },
 ];
 
-const SPARK_KEYS = new Set<string>(["stress", "training_load", "steps"]);
 const hc = (color: string) => ({ "--hc": color }) as CSSProperties;
 
 export function TodayView() {
@@ -283,7 +282,7 @@ export function TodayView() {
         {CELLS.map((c) => {
           const raw = health?.[c.key];
           const val = raw === null || raw === undefined ? null : Number(raw);
-          const spark = SPARK_KEYS.has(c.key) ? sparkOf(c.key) : null;
+          const spark = sparkOf(c.key);
           return (
             <div
               key={c.key}
@@ -291,25 +290,24 @@ export function TodayView() {
               style={hc(c.color)}
             >
               <div className="hl">
-                <Icon name={c.icon} size={12} style={{ color: c.color }} />
+                <Icon name={c.icon} size={13} style={{ color: c.color }} />
                 {c.label}
               </div>
-              <div className="hv">
-                {val === null ? "—" : c.fmt(val)}
-                {val !== null && c.unit && <small>{c.unit}</small>}
+              <div className="hv-row">
+                <div className="hv">
+                  {val === null ? "—" : c.fmt(val)}
+                  {val !== null && c.unit && <small>{c.unit}</small>}
+                </div>
+                <span className="hcell-spark">
+                  <Spark values={spark} color={c.color} width={64} height={22} fill />
+                </span>
               </div>
               <div className="hs">
                 {val === null
                   ? "暂无"
                   : c.sub && health
                     ? c.sub(health as unknown as Record<string, number | string | null>)
-                    : spark
-                      ? (
-                          <span className="hcell-spark">
-                            <Spark values={spark} color={c.color} width={44} height={14} />
-                          </span>
-                        )
-                      : ""}
+                    : ""}
               </div>
             </div>
           );
