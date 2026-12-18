@@ -509,10 +509,16 @@ export function TodayView() {
 
       {reading.length > 0 && (
         <>
-          <div className="sec-head">
-            <div className="sec-t">在读</div>
-            <Link href="/library" style={{ color: "var(--blue)", fontSize: 14 }}>
+          <div className="sec-head read-head">
+            <div className="read-title">
+              <span className="read-ic" aria-hidden="true">
+                <Icon name="bookop" size={14} />
+              </span>
+              在读
+            </div>
+            <Link href="/library" className="read-all">
               全部
+              <Icon name="chev" size={12} />
             </Link>
           </div>
           <div className="card">
@@ -523,6 +529,9 @@ export function TodayView() {
                 return (
                   <Link className="book" href="/library" key={b.id}>
                     <div className="cover" style={{ background: `linear-gradient(155deg, ${a}, ${c})` }}>
+                      <span className="cover-mark" aria-hidden="true">
+                        <Icon name="bookop" size={13} />
+                      </span>
                       <div className="ct">{b.title}</div>
                     </div>
                     <div className="bk-t">{b.title}</div>

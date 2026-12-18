@@ -3275,7 +3275,7 @@ html[data-glass="on"] .topbar {
     inset 0 0 0 1px color-mix(in srgb, var(--blue) 22%, transparent);
 }
 
-/* 趋势卡：彩色顶条 + 渐变数值 + 面积 sparkline */
+/* 趋势卡：渐变数值 + 面积 sparkline */
 .trend-sticky {
   background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 90%, transparent) 72%, transparent);
 }
@@ -3283,13 +3283,6 @@ html[data-glass="on"] .topbar {
   border-radius: 20px;
   padding: 15px 14px 12px;
   overflow: hidden;
-}
-.mcell::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 3px;
-  background: linear-gradient(90deg, var(--mc, var(--blue)), color-mix(in srgb, var(--mc, var(--blue)) 20%, transparent));
 }
 .mcell .v {
   font-size: 28px;
@@ -3451,12 +3444,85 @@ html[data-glass="on"] .card.me-account {
   border-radius: var(--r-lg);
 }
 
+/* 首页 · 在读区块 */
+.read-head {
+  margin: 22px 0 10px;
+}
+.read-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--fs-section);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.read-ic {
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(135deg, var(--blue), var(--purple) 60%, var(--teal));
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--blue) 38%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+.read-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 8px 4px 10px;
+  border-radius: 999px;
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  color: var(--blue);
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--blue) 22%, transparent);
+  transition: background 0.14s var(--ease), color 0.14s var(--ease);
+}
+.cover-mark {
+  position: absolute;
+  top: 7px;
+  left: 8px;
+  z-index: 2;
+  color: rgba(255, 255, 255, 0.82);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.35));
+  pointer-events: none;
+}
+.rail .cover {
+  border-radius: 10px;
+}
+.rail .cover .ct {
+  color: #fff;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+.rail .bk-t {
+  color: var(--text-2);
+  font-weight: 500;
+}
+.rail .bk-prog {
+  height: 3px;
+}
+.rail .bk-prog i {
+  background: linear-gradient(90deg, var(--blue), var(--teal));
+}
+
 /* 桌面悬浮反馈 */
 @media (hover: hover) and (min-width: 900px) {
   .book:hover .cover {
     transform: translateY(-4px) rotate(-0.5deg);
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 18px 34px rgba(0, 0, 0, 0.42),
       0 0 26px color-mix(in srgb, var(--blue) 18%, transparent);
+  }
+  .book:hover .bk-t {
+    color: var(--text);
+  }
+  .read-all:hover {
+    background: color-mix(in srgb, var(--blue) 20%, transparent);
   }
   .rowbtn:hover {
     background: color-mix(in srgb, var(--fill) 56%, transparent);
