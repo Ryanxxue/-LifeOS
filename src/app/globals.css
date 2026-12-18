@@ -4891,3 +4891,58 @@ html[data-theme="light"][data-glass="on"] .tab.on span {
   color: var(--blue);
   text-shadow: none;
 }
+
+/* 液态玻璃微调：收小圆角、压低高光 */
+.tabbar {
+  border-radius: 24px;
+}
+html[data-glass="on"] .tabbar::before {
+  background:
+    radial-gradient(120% 90% at 12% 0%, rgba(255, 255, 255, 0.14), transparent 42%),
+    radial-gradient(80% 60% at 88% 100%, rgba(255, 255, 255, 0.05), transparent 55%);
+}
+html[data-glass="on"] .tabbar::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  opacity: 0.38;
+}
+html[data-glass="on"] .tabbar {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04),
+    0 18px 44px rgba(0, 0, 0, 0.38),
+    0 2px 8px rgba(0, 0, 0, 0.28);
+}
+html[data-glass="on"] .tab.on {
+  border-radius: 18px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.2),
+    rgba(255, 255, 255, 0.06) 55%,
+    rgba(255, 255, 255, 0.1)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 6px 18px rgba(0, 0, 0, 0.2);
+}
+html[data-glass="on"] .tab.on::before {
+  border-radius: 16px;
+  background: radial-gradient(
+    60% 60% at 50% 0%,
+    color-mix(in srgb, var(--blue) 16%, transparent),
+    transparent 70%
+  );
+}
+html[data-theme="light"][data-glass="on"] .tabbar {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.06),
+    0 16px 36px rgba(15, 23, 42, 0.1);
+}
+html[data-theme="light"][data-glass="on"] .tab.on {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 4px 12px rgba(15, 23, 42, 0.1),
+    0 0 0 1px color-mix(in srgb, var(--blue) 16%, transparent);
+}
