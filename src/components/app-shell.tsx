@@ -14,7 +14,7 @@ import { useUser } from "./user-context";
 const TABS: { href: string; label: string; icon: IconName }[] = [
   { href: "/today", label: "今日", icon: "home" },
   { href: "/calendar", label: "日历", icon: "calendar" },
-  { href: "/library", label: "阅读与学习", icon: "book" },
+  { href: "/library", label: "阅读与学习", icon: "bookop" },
   { href: "/trend", label: "趋势", icon: "chart" },
   { href: "/me", label: "我的", icon: "person" },
 ];

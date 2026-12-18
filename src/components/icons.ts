@@ -24,6 +24,8 @@ export const ICON_PATHS = {
   bed: '<path d="M3 18.4v-6.2h18v6.2M3 12.2V6.4"/><path d="M6.8 12.2V9.5h5v2.7"/>',
   heart:
     '<path d="M12 20.2s-7.2-4.7-7.2-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7.2 2.6c0 4.9-7.2 9.6-7.2 9.6z"/>',
+  pulse:
+    '<path d="M3 12h3.6l2-5 3.4 10 2.2-5H21"/>',
   check: '<path d="M5 12.6 9.4 17 19 7.4"/>',
   circle: '<circle cx="12" cy="12" r="8.2"/>',
   plus: '<path d="M12 5.2v13.6M5.2 12h13.6"/>',

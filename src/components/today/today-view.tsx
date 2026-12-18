@@ -32,7 +32,6 @@ const CELLS: {
   label: string;
   icon: IconName;
   color: string;
-  bg: string;
   unit: string;
   fmt: (v: number) => string;
   sub?: (row: Record<string, number | string | null>) => string;
@@ -41,8 +40,7 @@ const CELLS: {
     key: "sleep_total",
     label: "睡眠",
     icon: "bed",
-    color: "#5E5CE6",
-    bg: "rgba(94,92,230,.15)",
+    color: "var(--indigo)",
     unit: "h",
     fmt: (v) => v.toFixed(1),
     sub: (r) => (r.sleep_deep ? `深睡 ${Number(r.sleep_deep).toFixed(1)}h` : ""),
@@ -50,9 +48,8 @@ const CELLS: {
   {
     key: "hrv",
     label: "HRV",
-    icon: "heart",
-    color: "#30D158",
-    bg: "rgba(48,209,88,.14)",
+    icon: "pulse",
+    color: "var(--green)",
     unit: "ms",
     fmt: (v) => String(Math.round(v)),
   },
@@ -60,8 +57,7 @@ const CELLS: {
     key: "resting_hr",
     label: "静息心率",
     icon: "heart",
-    color: "#FF375F",
-    bg: "rgba(255,55,95,.13)",
+    color: "var(--pink)",
     unit: "bpm",
     fmt: (v) => String(Math.round(v)),
   },
@@ -69,8 +65,7 @@ const CELLS: {
     key: "stress",
     label: "压力",
     icon: "med",
-    color: "#FF9F0A",
-    bg: "rgba(255,159,10,.14)",
+    color: "var(--orange)",
     unit: "",
     fmt: (v) => String(Math.round(v)),
   },
@@ -78,8 +73,7 @@ const CELLS: {
     key: "training_load",
     label: "训练负荷",
     icon: "flame",
-    color: "#0A84FF",
-    bg: "rgba(10,132,255,.15)",
+    color: "var(--blue)",
     unit: "",
     fmt: (v) => String(Math.round(v)),
   },
@@ -87,8 +81,7 @@ const CELLS: {
     key: "steps",
     label: "步数",
     icon: "steps",
-    color: "#40C8E0",
-    bg: "rgba(64,200,224,.14)",
+    color: "var(--teal)",
     unit: "",
     fmt: (v) => Math.round(v).toLocaleString("zh-CN"),
   },
@@ -157,9 +150,6 @@ export function TodayView() {
   const latest = data.activities[0];
   const habitRows = habitsForDay(data, day);
   const streakDays = streak(data, pending);
-  const hour = new Date().getHours();
-  const greet =
-    hour < 5 ? "夜深了" : hour < 11 ? "早上好" : hour < 14 ? "中午好" : hour < 18 ? "下午好" : "晚上好";
   const pct = total > 0 ? done / total : 0;
   const trendDays = lastDays(7);
   const sparkOf = (key: string) =>
@@ -235,7 +225,6 @@ export function TodayView() {
           </div>
         </div>
         <div className="hero-main">
-          <div className="hero-greet">{greet}</div>
           <div className="hero-date">{fmtCNWeek(day)}</div>
           <div className="hero-sub">
             {total === 0
@@ -251,7 +240,7 @@ export function TodayView() {
             </span>
             {health?.sleep_total != null && (
               <span className="hero-chip">
-                <Icon name="bed" size={12} style={{ color: "#5E5CE6" }} />
+                <Icon name="bed" size={12} style={{ color: "var(--indigo)" }} />
                 睡眠 {Number(health.sleep_total).toFixed(1)}h
               </span>
             )}
@@ -274,6 +263,9 @@ export function TodayView() {
       <div className="today-cols">
         <div className="today-main">
           <div className="gtitle">
+            <span className="sec-ic" aria-hidden="true">
+              <Icon name="sparkles" size={13} />
+            </span>
             <span>今日状态</span>
             <span
               className="num"
@@ -471,6 +463,9 @@ export function TodayView() {
         <aside className="today-side">
       {!editing && (
         <div className="gtitle">
+          <span className="sec-ic" aria-hidden="true">
+            <Icon name="calendar" size={13} />
+          </span>
           <span>本周</span>
           <span className="num" style={{ marginLeft: "auto" }}>
             连续全勤 {streakDays} 天
@@ -511,8 +506,8 @@ export function TodayView() {
         <>
           <div className="sec-head read-head">
             <div className="read-title">
-              <span className="read-ic" aria-hidden="true">
-                <Icon name="bookop" size={14} />
+              <span className="sec-ic" aria-hidden="true">
+                <Icon name="bookop" size={13} />
               </span>
               在读
             </div>
@@ -535,6 +530,7 @@ export function TodayView() {
                       <div className="ct">{b.title}</div>
                     </div>
                     <div className="bk-t">{b.title}</div>
+                    <div className="bk-a">{b.author || (pr > 0 ? `${pr}%` : "在读")}</div>
                     {pr > 0 && (
                       <div className="bk-prog">
                         <i style={{ width: `${pr}%` }} />
@@ -550,7 +546,12 @@ export function TodayView() {
 
       {latest && (
         <>
-          <div className="gtitle">最近运动</div>
+          <div className="gtitle">
+            <span className="sec-ic" aria-hidden="true">
+              <Icon name="run" size={13} />
+            </span>
+            <span>最近运动</span>
+          </div>
           <div className="card">
             <div className="rowbtn" style={{ cursor: "default" }}>
               <div className="icbox" style={{ background: "var(--green)" }}>

@@ -190,9 +190,15 @@ export function LibraryView() {
       ) : (
         <>
           <div className="sec-head" style={{ marginTop: 0 }}>
-            <div className="sec-t">学习计划</div>
-            <button style={{ color: "var(--blue)", fontSize: 14 }} onClick={() => setPlanOpen(true)}>
+            <div className="read-title">
+              <span className="sec-ic" aria-hidden="true">
+                <Icon name="bookop" size={13} />
+              </span>
+              学习计划
+            </div>
+            <button className="read-all" onClick={() => setPlanOpen(true)}>
               新建
+              <Icon name="plus" size={12} />
             </button>
           </div>
 

@@ -390,7 +390,11 @@ export function MeView() {
           <div style={{ flex: 1 }}>
             <div className="rb-t">Garmin Connect</div>
           </div>
-          {garmin?.lastError && <span className="src-note">异常</span>}
+          {garmin?.lastError && (
+            <span className="src-note" title={garmin.lastError}>
+              连接异常
+            </span>
+          )}
           <div
             className={
               "dot" + (garmin?.connected ? (garmin.lastError ? " err" : "") : " off")
@@ -406,7 +410,11 @@ export function MeView() {
             <div style={{ flex: 1 }}>
               <div className="rb-t">COROS</div>
             </div>
-            {coros.lastError && <span className="src-note">异常</span>}
+            {coros.lastError && (
+              <span className="src-note" title={coros.lastError}>
+                连接异常
+              </span>
+            )}
             <div className={"dot" + (coros.lastError ? " err" : "")} />
           </button>
         ) : (
