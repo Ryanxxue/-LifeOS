@@ -3,11 +3,11 @@
 import { useState } from "react";
 import type { Habit } from "@/lib/types";
 import { Sheet } from "@/components/ui/sheet";
-import { Icon, type IconName } from "@/components/ui/icon";
+import { HabitIcon, type HabitIconName } from "@/components/ui/icon";
 import { useActions } from "@/lib/actions";
 import { useToast } from "@/components/ui/toast";
 
-const ICONS: IconName[] = [
+const ICONS: HabitIconName[] = [
   "check",
   "run",
   "book",
@@ -22,6 +22,12 @@ const ICONS: IconName[] = [
   "yoga",
   "walk",
   "sun",
+  "bike",
+  "swim",
+  "music",
+  "code",
+  "coffee",
+  "pill",
 ];
 
 const COLORS = [
@@ -50,6 +56,12 @@ const ICON_LABELS: Record<string, string> = {
   yoga: "瑜伽",
   walk: "散步",
   sun: "晒太阳",
+  bike: "骑行",
+  swim: "游泳",
+  music: "音乐",
+  code: "编程",
+  coffee: "咖啡",
+  pill: "维生素",
 };
 
 const COLOR_LABELS: Record<string, string> = {
@@ -75,7 +87,7 @@ export function HabitSheet({
   const actions = useActions();
   const toast = useToast();
   const [name, setName] = useState(habit?.name || "");
-  const [icon, setIcon] = useState<IconName>((habit?.icon as IconName) || "check");
+  const [icon, setIcon] = useState<HabitIconName>((habit?.icon as HabitIconName) || "check");
   const [color, setColor] = useState(habit?.color || COLORS[0]);
   const [target, setTarget] = useState(habit?.target || "每天");
   const [busy, setBusy] = useState(false);
@@ -168,7 +180,7 @@ export function HabitSheet({
               color: icon === ic ? "#fff" : "var(--text-2)",
             }}
           >
-            <Icon name={ic} size={19} />
+            <HabitIcon name={ic} size={20} />
           </button>
         ))}
       </div>

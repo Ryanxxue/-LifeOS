@@ -21,7 +21,7 @@ import {
 import { duration, fmtCN, fmtCNWeek, fmtClock, lastDays, today } from "@/lib/date";
 import { coverOf } from "@/lib/cover";
 import { ActivityRings, Spark } from "@/components/charts";
-import { Icon, type IconName } from "@/components/ui/icon";
+import { Icon, HabitIcon, type IconName, type HabitIconName } from "@/components/ui/icon";
 import { useConfirm } from "@/components/ui/confirm";
 import { useToast } from "@/components/ui/toast";
 import type { Habit } from "@/lib/types";
@@ -379,7 +379,7 @@ export function TodayView() {
                     onClick={() => toggleHabit(h.id)}
                   >
                     <span className="habit-ic">
-                      <Icon name={(h.icon as IconName) || "check"} size={18} />
+                      <HabitIcon name={(h.icon as HabitIconName) || "check"} size={20} />
                     </span>
                     <span className="habit-copy">
                       <span className="habit-name">{h.name}</span>
@@ -443,7 +443,7 @@ export function TodayView() {
                   onClick={() => toggleHabit(h.id)}
                 >
                   <span className="habit-ic">
-                    <Icon name={(h.icon as IconName) || "check"} size={16} />
+                    <HabitIcon name={(h.icon as HabitIconName) || "check"} size={19} />
                   </span>
                   <span className="habit-copy">
                     <span className="habit-name">{h.name}</span>

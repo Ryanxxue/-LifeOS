@@ -1,7 +1,41 @@
 import type { CSSProperties } from "react";
-import { ICON_PATHS, type IconName } from "../icons";
+import {
+  ICON_PATHS,
+  HABIT_ICON_PATHS,
+  type IconName,
+  type HabitIconName,
+} from "../icons";
 
-export type { IconName };
+export type { IconName, HabitIconName };
+
+export function HabitIcon({
+  name,
+  size = 20,
+  className,
+  style,
+}: {
+  name: HabitIconName | string;
+  size?: number;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const key = (
+    name && name in HABIT_ICON_PATHS ? name : "check"
+  ) as HabitIconName;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      stroke="none"
+      className={className}
+      style={style}
+      aria-hidden="true"
+      dangerouslySetInnerHTML={{ __html: HABIT_ICON_PATHS[key] }}
+    />
+  );
+}
 
 export function Icon({
   name,

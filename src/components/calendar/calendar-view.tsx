@@ -15,7 +15,7 @@ import {
 } from "@/lib/metrics";
 import { addDays, addMonths, dayKey, duration, fmtCN, parseDay, today, WK } from "@/lib/date";
 import { tint } from "@/lib/cover";
-import { Icon, type IconName } from "@/components/ui/icon";
+import { Icon, HabitIcon, type HabitIconName } from "@/components/ui/icon";
 import { useToast } from "@/components/ui/toast";
 import { sourceLabel } from "@/lib/sources/merge";
 
@@ -282,7 +282,7 @@ export function CalendarView() {
                         : undefined
                     }
                   >
-                    <Icon name={(h.icon as IconName) || "check"} size={18} />
+                    <HabitIcon name={(h.icon as HabitIconName) || "check"} size={20} />
                   </span>
                   <span className="hn">{h.name}</span>
                 </button>
